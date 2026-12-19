@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VYRA — Smart Classroom Focus OS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #070A16;
+      --bg-navy: #0D1229;
+      --cyan: #22D3EE;
+      --cyan-bright: #00F0FF;
+      --blue: #0284C7;
+      --danger: #FF2A55;
+      --danger-glow: rgba(255, 42, 85, 0.55);
+      --cyan-glow: rgba(34, 211, 238, 0.5);
+      --gold: #F59E0B;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --glass: rgba(13, 18, 41, 0.72);
+      --border-cyan: rgba(34, 211, 238, 0.28);
+      --border-danger: rgba(255, 42, 85, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background: var(--bg-dark);
+      color: var(--text);
+      font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Fixed Animated PCB / Particle Background */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Top HUD Navbar */
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: rgba(7, 10, 22, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      background: #FFFFFF;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-weight: 900;
+      font-size: 1.2rem;
+      letter-spacing: 0.16em;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-autoplay {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #06101D;
+      background: linear-gradient(135deg, var(--cyan-bright), #38BDF8);
+      border: none;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 0 20px rgba(34, 211, 238, 0.45);
+      transition: transform 0.2s, box-shadow 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn-autoplay:active {
+      transform: scale(0.95);
+    }
+
+    .btn-autoplay.playing {
+      background: linear-gradient(135deg, var(--danger), #FF6B4A);
+      color: #FFF;
+      box-shadow: 0 0 20px var(--danger-glow);
+    }
+
+    /* Progress Bar */
+    .scroll-progress-wrap {
+      position: fixed;
+      top: 59px;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.06);
+      z-index: 99;
+    }
+
+    #scroll-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--danger), var(--cyan-bright));
+      box-shadow: 0 0 12px var(--cyan);
+    }
+
+    /* Cinema Track & Sticky Stage */
+    #cinema-track {
+      position: relative;
+      height: 560vh;
+      z-index: 2;
+    }
+
+    #cinema-stage {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1400px;
+    }
+
+    /* Vignette & Danger Glitch Overlay */
+    #danger-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 35%, rgba(255, 20, 60, 0.34) 100%);
+      opacity: 1;
+      transition: opacity 0.1s;
+      z-index: 1;
+    }
+
+    #scanlines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.02) 0px,
+        rgba(255, 255, 255, 0.02) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+      z-index: 2;
+    }
+
+    /* Shockwave Rings */
+    .shockwave {
+      position: absolute;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      border: 3px solid var(--cyan-bright);
+      box-shadow: 0 0 40px var(--cyan-bright), inset 0 0 30px var(--cyan-bright);
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.1);
+      z-index: 15;
+    }
+
+    /* Act HUD Header */
+    .act-hud {
+      position: absolute;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92vw, 760px);
+      text-align: center;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      background: rgba(255, 42, 85, 0.14);
+      border: 1px solid var(--border-danger);
+      color: #FF6B88;
+      margin-bottom: 10px;
+      transition: all 0.25s ease;
+    }
+
+    .hud-pill.safe {
+      background: rgba(34, 211, 238, 0.12);
+      border-color: var(--border-cyan);
+      color: var(--cyan-bright);
+    }
+
+    .hud-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 10px currentColor;
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.75); }
+    }
+
+    .act-title {
+      font-size: clamp(1.5rem, 4.5vw, 3rem);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      text-shadow: 0 6px 30px rgba(0, 0, 0, 0.75);
+    }
+
+    .act-sub {
+      margin-top: 8px;
+      font-size: clamp(0.85rem, 1.8vw, 1.05rem);
+      color: var(--muted);
+      max-width: 540px;
+      margin-inline: auto;
+    }
+
+    /* Scroll Hint */
+    #scroll-hint {
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.15em;
+      color: var(--cyan);
+      pointer-events: none;
+    }
+
+    .scroll-arrow {
+      width: 18px;
+      height: 18px;
+      border-right: 2px solid var(--cyan);
+      border-bottom: 2px solid var(--cyan);
+      transform: rotate(45deg);
+      animation: bounce 1.3s infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0) rotate(45deg); opacity: 0.4; }
+      50% { transform: translateY(7px) rotate(45deg); opacity: 1; }
+    }
+
+    /* 3D Phone Assembly */
+    #phone-rig {
+      position: relative;
+      width: 240px;
+      height: 485px;
+      transform-style: preserve-3d;
+      z-index: 12;
+      will-change: transform;
+    }
+
+    .phone-layer {
+      position: absolute;
+      inset: 0;
+      border-radius: 38px;
+      transform-style: preserve-3d;
+      backface-visibility: visible;
+      will-change: transform, opacity;
+    }
+
+    /* Layer 1: Back Chassis */
+    .layer-back {
+      background: linear-gradient(145deg, #1E293B, #090D1C 60%, #172554);
+      border: 2px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .layer-back::after {
+      content: 'VYRA CORE';
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.25em;
+      color: rgba(34, 211, 238, 0.45);
+      margin-top: 60px;
+    }
+
+    .camera-bump {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      background: #060913;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 10px;
+      gap: 8px;
+    }
+
+    .lens {
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #38BDF8, #0F172A 60%, #000);
+      border: 2px solid #334155;
+    }
+
+    /* Layer 2: Internal PCB */
+    .layer-pcb {
+      background:
+        radial-gradient(circle at 50% 45%, rgba(34, 211, 238, 0.22), transparent 55%),
+        repeating-linear-gradient(90deg, rgba(34, 211, 238, 0.12) 0 1px, transparent 1px 18px),
+        repeating-linear-gradient(0deg, rgba(34, 211, 238, 0.12) 0 1px, transparent 1px 18px),
+        #0A192F;
+      border: 1.5px solid rgba(34, 211, 238, 0.5);
+      box-shadow: inset 0 0 25px rgba(34, 211, 238, 0.25);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .pcb-chip {
+      width: 84px;
+      height: 84px;
+      border-radius: 14px;
+      background: #050B18;
+      border: 2px solid var(--cyan);
+      box-shadow: 0 0 25px rgba(34, 211, 238, 0.4);
+      display: grid;
+      place-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--cyan-bright);
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* Layer 3: NFC Coil Ring */
+    .layer-coil {
+      background: rgba(10, 20, 42, 0.55);
+      border: 1px dashed rgba(34, 211, 238, 0.45);
+      display: grid;
+      place-items: center;
+    }
+
+    .nfc-coil-ring {
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      border: 5px double var(--cyan-bright);
+      box-shadow: 0 0 30px rgba(34, 211, 238, 0.55), inset 0 0 25px rgba(34, 211, 238, 0.35);
+      display: grid;
+      place-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--cyan-bright);
+      letter-spacing: 0.15em;
+    }
+
+    /* Ejected Distraction Core */
+    #distraction-core {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 112px;
+      height: 112px;
+      margin-left: -56px;
+      margin-top: -56px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #2A0510, #7F0924);
+      border: 2px solid var(--danger);
+      box-shadow: 0 0 45px var(--danger-glow), inset 0 0 20px rgba(255, 42, 85, 0.6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transform-style: preserve-3d;
+    }
+
+    #distraction-core .core-skull {
+      font-size: 1.8rem;
+      filter: drop-shadow(0 0 10px var(--danger));
+    }
+
+    #distraction-core span {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.58rem;
+      font-weight: 700;
+      color: #FFD1DC;
+      letter-spacing: 0.08em;
+      text-align: center;
+    }
+
+    /* Layer 4: Main OLED Screen */
+    .layer-screen {
+      background: #090D1F;
+      border: 4px solid #1E293B;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.8);
+    }
+
+    .notch {
+      width: 78px;
+      height: 18px;
+      background: #02040A;
+      border-radius: 999px;
+      margin: 10px auto 6px;
+      flex-shrink: 0;
+    }
+
+    .screen-body {
+      position: relative;
+      flex: 1;
+      width: 100%;
+    }
+
+    /* Chaos State inside screen */
+    #screen-chaos {
+      position: absolute;
+      inset: 0;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      background: radial-gradient(circle at top, rgba(255, 42, 85, 0.25), #0C0712 75%);
+    }
+
+    .chaos-banner {
+      background: rgba(255, 42, 85, 0.22);
+      border: 1px solid var(--danger);
+      border-radius: 10px;
+      padding: 8px;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #FF8AA0;
+      animation: glitchText 0.35s infinite;
+    }
+
+    @keyframes glitchText {
+      0%, 100% { transform: translate(0, 0); }
+      33% { transform: translate(-1.5px, 0.5px); }
+      66% { transform: translate(1.5px, -0.5px); }
+    }
+
+    .fake-notif {
+      background: rgba(30, 14, 24, 0.9);
+      border-left: 3px solid var(--danger);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.72rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .fake-notif strong {
+      display: block;
+      color: #FFF;
+      font-size: 0.72rem;
+    }
+
+    .fake-notif small {
+      color: #FDA4AF;
+      font-size: 0.62rem;
+    }
+
+    .notif-badge {
+      margin-left: auto;
+      background: var(--danger);
+      color: #FFF;
+      font-size: 0.62rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+
+    /* Focus State inside screen */
+    #screen-focus {
+      position: absolute;
+      inset: 0;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(180deg, #0A0F24 0%, #101738 65%, #161C47 100%);
+      opacity: 0;
+    }
+
+    .focus-logo-box {
+      width: 56px;
+      height: 56px;
+      background: #FFFFFF;
+      border-radius: 15px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 28px rgba(34, 211, 238, 0.45);
+      margin-top: 6px;
+    }
+
+    .focus-ring {
+      width: 146px;
+      height: 146px;
+      border-radius: 50%;
+      border: 4px solid rgba(34, 211, 238, 0.2);
+      border-top-color: var(--cyan-bright);
+      border-right-color: var(--cyan);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 32px rgba(34, 211, 238, 0.22), inset 0 0 22px rgba(34, 211, 238, 0.14);
+    }
+
+    .focus-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 2rem;
+      font-weight: 700;
+      color: #FFF;
+    }
+
+    .focus-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.58rem;
+      letter-spacing: 0.16em;
+      color: var(--cyan-bright);
+      margin-top: 2px;
+    }
+
+    .focus-footer {
+      width: 100%;
+      text-align: center;
+    }
+
+    .focus-motto {
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+
+    .focus-dock {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(34, 211, 238, 0.2);
+      border-radius: 14px;
+      padding: 8px 6px;
+      font-size: 0.62rem;
+      color: #CBD5E1;
+    }
+
+    /* Layer 5: Protective Glass Shield */
+    .layer-glass {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, transparent 45%, rgba(34, 211, 238, 0.08) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      pointer-events: none;
+    }
+
+    /* Floating Distraction Shards (Act 1) */
+    .shard {
+      position: absolute;
+      z-index: 16;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(32, 8, 18, 0.88);
+      border: 1px solid rgba(255, 42, 85, 0.65);
+      box-shadow: 0 0 28px rgba(255, 42, 85, 0.35);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #FFF;
+      pointer-events: none;
+      will-change: transform, opacity;
+      white-space: nowrap;
+    }
+
+    .shard-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--danger);
+      display: grid;
+      place-items: center;
+      font-size: 0.95rem;
+      box-shadow: 0 0 14px var(--danger);
+    }
+
+    .shard small {
+      display: block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.64rem;
+      color: #FDA4AF;
+      font-weight: 500;
+    }
+
+    /* VYRA NFC Card */
+    #nfc-card {
+      position: absolute;
+      width: 230px;
+      height: 144px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #0D1633 0%, #152654 55%, #0A1128 100%);
+      border: 1.5px solid rgba(34, 211, 238, 0.7);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 36px rgba(34, 211, 238, 0.38);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 25;
+      pointer-events: none;
+      will-change: transform, opacity;
+      overflow: hidden;
+    }
+
+    #nfc-card::before {
+      content: '';
+      position: absolute;
+      inset: -40%;
+      background: conic-gradient(from 0deg, transparent, rgba(34, 211, 238, 0.18), transparent 40%);
+      animation: spinSlow 6s linear infinite;
+    }
+
+    @keyframes spinSlow {
+      to { transform: rotate(360deg); }
+    }
+
+    .card-top, .card-bottom {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-chip {
+      width: 34px;
+      height: 26px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #FDE68A, #D97706);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+
+    .card-waves {
+      color: var(--cyan-bright);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .card-brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: #FFF;
+      display: grid;
+      place-items: center;
+    }
+
+    .card-title {
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      font-size: 1rem;
+    }
+
+    .card-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.56rem;
+      color: var(--cyan);
+      letter-spacing: 0.1em;
+    }
+
+    /* Act 3: Student Arsenal Cards */
+    #arsenal-layer {
+      position: absolute;
+      right: 6vw;
+      top: 52%;
+      transform: translateY(-50%);
+      width: min(44vw, 430px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      z-index: 22;
+      pointer-events: none;
+    }
+
+    .tool-card {
+      background: var(--glass);
+      border: 1px solid var(--border-cyan);
+      border-radius: 18px;
+      padding: 14px 16px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(34, 211, 238, 0.06);
+      opacity: 0;
+      transform: translateX(120px);
+      will-change: transform, opacity;
+    }
+
+    .tool-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(34, 211, 238, 0.15);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      display: grid;
+      place-items: center;
+      font-size: 1.3rem;
+      flex-shrink: 0;
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.25);
+    }
+
+    .tool-card h4 {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #FFF;
+      margin-bottom: 2px;
+    }
+
+    .tool-card p {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .tool-tag {
+      margin-left: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.62rem;
+      color: var(--cyan-bright);
+      background: rgba(34, 211, 238, 0.12);
+      padding: 4px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    /* Act 4: Teacher Live Cockpit */
+    #cockpit-layer {
+      position: absolute;
+      width: min(92vw, 760px);
+      background: rgba(10, 15, 34, 0.88);
+      border: 1.5px solid rgba(34, 211, 238, 0.45);
+      border-radius: 26px;
+      padding: 20px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85), 0 0 50px rgba(34, 211, 238, 0.18);
+      z-index: 26;
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+      margin-top: 56px;
+    }
+
+    .cockpit-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .cockpit-title {
+      font-weight: 800;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .live-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      color: #4ADE80;
+      background: rgba(74, 222, 128, 0.12);
+      border: 1px solid rgba(74, 222, 128, 0.4);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .cockpit-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(1.15rem, 3vw, 1.65rem);
+      font-weight: 700;
+      color: var(--cyan-bright);
+    }
+
+    .stat-lbl {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .student-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .student-chip {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 9px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      transition: all 0.3s ease;
+    }
+
+    .student-chip.active {
+      background: rgba(34, 211, 238, 0.12);
+      border-color: rgba(34, 211, 238, 0.5);
+      color: #FFF;
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.16);
+    }
+
+    .student-chip.hand {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.65);
+      color: #FDE68A;
+    }
+
+    .s-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #475569;
+      flex-shrink: 0;
+    }
+
+    .student-chip.active .s-dot {
+      background: #4ADE80;
+      box-shadow: 0 0 8px #4ADE80;
+    }
+
+    .student-chip.hand .s-dot {
+      background: var(--gold);
+      box-shadow: 0 0 10px var(--gold);
+    }
+
+    /* Act 5: Interactive Sandbox & CTA */
+    .sandbox-section {
+      position: relative;
+      z-index: 5;
+      padding: 90px 20px 70px;
+      background: linear-gradient(180deg, rgba(7, 10, 22, 0) 0%, #070A16 14%, #0B1026 100%);
+      text-align: center;
+    }
+
+    .sandbox-container {
+      max-width: 880px;
+      margin: 0 auto;
+    }
+
+    .sandbox-card {
+      margin-top: 30px;
+      background: rgba(13, 18, 41, 0.78);
+      border: 1.5px solid var(--border-cyan);
+      border-radius: 28px;
+      padding: 32px 20px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.7), 0 0 50px rgba(34, 211, 238, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .demo-stage {
+      position: relative;
+      width: 100%;
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 900px;
+    }
+
+    .mini-phone {
+      width: 112px;
+      height: 196px;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .mini-phone.purging {
+      transform: rotateY(-38deg) rotateX(16deg);
+    }
+
+    .mp-layer {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.4s, background 0.4s;
+    }
+
+    .mp-back {
+      background: #0F172A;
+      border: 2px solid #334155;
+    }
+
+    .mp-pcb {
+      background: rgba(10, 25, 47, 0.9);
+      border: 1.5px solid var(--cyan);
+      display: grid;
+      place-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.55rem;
+      color: var(--cyan);
+    }
+
+    .mp-front {
+      background: radial-gradient(circle, rgba(255, 42, 85, 0.35), #130710);
+      border: 2px solid var(--danger);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #FDA4AF;
+      text-align: center;
+      padding: 8px;
+    }
+
+    .mini-phone.locked .mp-front {
+      background: linear-gradient(180deg, #0B122B, #162252);
+      border-color: var(--cyan-bright);
+      color: var(--cyan-bright);
+      box-shadow: 0 0 28px rgba(34, 211, 238, 0.4);
+    }
+
+    .mini-phone.purging .mp-back { transform: translateZ(-44px); }
+    .mini-phone.purging .mp-pcb { transform: translateZ(0px); }
+    .mini-phone.purging .mp-front { transform: translateZ(48px); }
+
+    .mini-core {
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      background: var(--danger);
+      box-shadow: 0 0 25px var(--danger);
+      display: grid;
+      place-items: center;
+      font-size: 1.2rem;
+      opacity: 0;
+      transform: translate(0, 0) scale(0.5);
+      transition: all 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .mini-core.eject {
+      opacity: 1;
+      transform: translate(115px, -60px) rotate(140deg) scale(1.1);
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--cyan-bright), #0EA5E9);
+      color: #04101E;
+      font-weight: 800;
+      font-size: 0.95rem;
+      border: none;
+      padding: 14px 26px;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 0 30px rgba(34, 211, 238, 0.45);
+      transition: transform 0.2s;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.96);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.06);
+      color: #FFF;
+      font-weight: 700;
+      font-size: 0.95rem;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 14px 24px;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    footer {
+      margin-top: 48px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 0.12em;
+    }
+
+    /* Mobile Responsive Tuning */
+    @media (max-width: 768px) {
+      #phone-rig {
+        width: 196px;
+        height: 396px;
+      }
+
+      .focus-ring {
+        width: 118px;
+        height: 118px;
+      }
+
+      .focus-time {
+        font-size: 1.55rem;
+      }
+
+      #nfc-card {
+        width: 186px;
+        height: 118px;
+        padding: 12px;
+      }
+
+      .shard {
+        padding: 7px 10px;
+        font-size: 0.72rem;
+      }
+
+      #arsenal-layer {
+        right: auto;
+        left: 50%;
+        top: auto;
+        bottom: 22px;
+        transform: translateX(-50%);
+        width: 92vw;
+        gap: 8px;
+      }
+
+      .tool-card {
+        padding: 10px 12px;
+        gap: 10px;
+      }
+
+      .tool-icon {
+        width: 36px;
+        height: 36px;
+        font-size: 1rem;
+      }
+
+      .tool-card h4 {
+        font-size: 0.86rem;
+      }
+
+      .tool-card p {
+        font-size: 0.7rem;
+      }
+
+      .student-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      #cockpit-layer {
+        padding: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Dynamic PCB & Particle Canvas -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <a href="#" class="brand">
+      <div class="brand-icon">
+        <svg width="24" height="24" viewBox="0 0 64 64" fill="none">
+          <path d="M32 10L8 21L32 32L56 21L32 10Z" fill="#0F2C59"/>
+          <path d="M46 25.5V34" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="46" cy="35.5" r="2.5" fill="#F59E0B"/>
+          <path d="M12 31C20 31 27 34 31 39V54C26 50 19 48 12 48V31Z" fill="#0F2C59"/>
+          <path d="M52 31C44 31 37 34 33 39V54C38 50 45 48 52 48" stroke="#0284C7" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M38 42H46L50 38" stroke="#22D3EE" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="51" cy="37" r="2.8" fill="#22D3EE"/>
+          <path d="M38 47H45" stroke="#0284C7" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="48" cy="47" r="2.5" fill="#0284C7"/>
+        </svg>
+      </div>
+      <span class="brand-name">VYRA</span>
+    </a>
+    <div class="nav-right">
+      <button id="autoplay-btn" class="btn-autoplay">▶ AUTO-PLAY CINEMA</button>
+    </div>
+  </nav>
+
+  <div class="scroll-progress-wrap">
+    <div id="scroll-progress-bar"></div>
+  </div>
+
+  <!-- Scroll-Driven Cinema Track -->
+  <section id="cinema-track">
+    <div id="cinema-stage">
+      <div id="danger-overlay"></div>
+      <div id="scanlines"></div>
+
+      <!-- Shockwaves -->
+      <div id="shockwave-1" class="shockwave"></div>
+      <div id="shockwave-2" class="shockwave"></div>
+
+      <!-- Dynamic Act Header -->
+      <div class="act-hud">
+        <div id="hud-pill" class="hud-pill">
+          <span class="hud-dot"></span>
+          <span id="hud-pill-text">SYSTEM ALERT // DISTRACTION OVERLOAD</span>
+        </div>
+        <h1 id="act-title" class="act-title">Your Classroom Is Under Attack.</h1>
+        <p id="act-sub" class="act-sub">Endless notifications, gaming alerts, and social feeds hijack student focus every 47 seconds.</p>
+      </div>
+
+      <!-- Floating Danger Shards -->
+      <div id="shard-1" class="shard">
+        <div class="shard-icon">🔔</div>
+        <div>99+ Reels & Alerts<small>DOPAMINE HIJACK</small></div>
+      </div>
+      <div id="shard-2" class="shard">
+        <div class="shard-icon">🎮</div>
+        <div>Squad Invite Live<small>FOCUS BREACH -82%</small></div>
+      </div>
+      <div id="shard-3" class="shard">
+        <div class="shard-icon">💬</div>
+        <div>42 Unread DMs<small>ATTENTION FRAGMENTED</small></div>
+      </div>
+      <div id="shard-4" class="shard">
+        <div class="shard-icon">⚠️</div>
+        <div>Zero Retention<small>CLASSROOM SIGNAL LOST</small></div>
+      </div>
+
+      <!-- 3D Explodable Smartphone -->
+      <div id="phone-rig">
+        <div id="layer-back" class="phone-layer layer-back">
+          <div class="camera-bump">
+            <div class="lens"></div>
+            <div class="lens"></div>
+            <div class="lens"></div>
+          </div>
+        </div>
+
+        <div id="layer-pcb" class="phone-layer layer-pcb">
+          <div class="pcb-chip">VYRA<br/>FOCUS OS<br/>KERNEL</div>
+        </div>
+
+        <div id="layer-coil" class="phone-layer layer-coil">
+          <div class="nfc-coil-ring">13.56 MHz<br/>NFC LOCK</div>
+        </div>
+
+        <!-- Ejected Distraction Core -->
+        <div id="distraction-core">
+          <div class="core-skull">☢️</div>
+          <span>DISTRACTION<br/>CORE PURGED</span>
+        </div>
+
+        <div id="layer-screen" class="phone-layer layer-screen">
+          <div class="notch"></div>
+          <div class="screen-body">
+            <!-- Chaos Screen -->
+            <div id="screen-chaos">
+              <div class="chaos-banner">⚠ WARNING: ATTENTION COMPROMISED</div>
+              <div class="fake-notif">
+                <span>🔥</span>
+                <div><strong>Social Feed</strong><small>18 new mentions right now</small></div>
+                <span class="notif-badge">18</span>
+              </div>
+              <div class="fake-notif">
+                <span>🎮</span>
+                <div><strong>Match Ready</strong><small>Your team is waiting...</small></div>
+                <span class="notif-badge">LIVE</span>
+              </div>
+              <div class="fake-notif">
+                <span>💬</span>
+                <div><strong>Group Chat</strong><small>47 unread messages</small></div>
+                <span class="notif-badge">47</span>
+              </div>
+              <div class="fake-notif">
+                <span>📺</span>
+                <div><strong>Trending Short</strong><small>Watch before it's gone</small></div>
+                <span class="notif-badge">NEW</span>
+              </div>
+            </div>
+
+            <!-- Focus Screen -->
+            <div id="screen-focus">
+              <div class="focus-logo-box">
+                <svg width="36" height="36" viewBox="0 0 64 64" fill="none">
+                  <path d="M32 10L8 21L32 32L56 21L32 10Z" fill="#0F2C59"/>
+                  <path d="M46 25.5V34" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="46" cy="35.5" r="2.5" fill="#F59E0B"/>
+                  <path d="M12 31C20 31 27 34 31 39V54C26 50 19 48 12 48V31Z" fill="#0F2C59"/>
+                  <path d="M52 31C44 31 37 34 33 39V54C38 50 45 48 52 48" stroke="#0284C7" stroke-width="3.5" stroke-linecap="round"/>
+                  <path d="M38 42H46L50 38" stroke="#22D3EE" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="51" cy="37" r="2.8" fill="#22D3EE"/>
+                </svg>
+              </div>
+              <div class="focus-ring">
+                <div class="focus-time">45:00</div>
+                <div class="focus-tag">FOCUS MODE ACTIVE</div>
+              </div>
+              <div class="focus-footer">
+                <div class="focus-motto">FOCUS • ENGAGE • MASTER</div>
+                <div class="focus-dock">
+                  <span>⏱️</span><span>🧮</span><span>📄</span><span>📝</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="layer-glass" class="phone-layer layer-glass"></div>
+      </div>
+
+      <!-- Swooping VYRA NFC Card -->
+      <div id="nfc-card">
+        <div class="card-top">
+          <div class="card-chip"></div>
+          <div class="card-waves">))) NFC</div>
+        </div>
+        <div class="card-bottom">
+          <div class="card-brand-wrap">
+            <div class="card-logo">
+              <svg width="24" height="24" viewBox="0 0 64 64" fill="none">
+                <path d="M32 10L8 21L32 32L56 21L32 10Z" fill="#0F2C59"/>
+                <path d="M12 31C20 31 27 34 31 39V54C26 50 19 48 12 48V31Z" fill="#0F2C59"/>
+                <path d="M52 31C44 31 37 34 33 39V54C38 50 45 48 52 48" stroke="#0284C7" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="50" cy="38" r="3" fill="#22D3EE"/>
+              </svg>
+            </div>
+            <div>
+              <div class="card-title">VYRA</div>
+              <div class="card-sub">STUDENT FOCUS CARD</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Act 3: Student Arsenal -->
+      <div id="arsenal-layer">
+        <div id="tool-1" class="tool-card">
+          <div class="tool-icon">⏱️</div>
+          <div>
+            <h4>Session Focus Timer</h4>
+            <p>Locks distractions until class ends — synced via NFC or QR.</p>
+          </div>
+          <span class="tool-tag">LOCKED</span>
+        </div>
+        <div id="tool-2" class="tool-card">
+          <div class="tool-icon">🧮</div>
+          <div>
+            <h4>Scientific Calculator</h4>
+            <p>Full engineering math suite inside the locked focus shell.</p>
+          </div>
+          <span class="tool-tag">OFFLINE</span>
+        </div>
+        <div id="tool-3" class="tool-card">
+          <div class="tool-icon">📄</div>
+          <div>
+            <h4>Instant PDF Viewer</h4>
+            <p>Read lecture sheets and slides without leaving Focus Mode.</p>
+          </div>
+          <span class="tool-tag">ZERO EXIT</span>
+        </div>
+        <div id="tool-4" class="tool-card">
+          <div class="tool-icon">📝</div>
+          <div>
+            <h4>Smart Study Notes</h4>
+            <p>Capture key formulas offline with automatic cloud sync later.</p>
+          </div>
+          <span class="tool-tag">SYNCED</span>
+        </div>
+      </div>
+
+      <!-- Act 4: Teacher Live Cockpit -->
+      <div id="cockpit-layer">
+        <div class="cockpit-head">
+          <div class="cockpit-title">
+            <span>📡</span> VYRA Teacher Live Cockpit — Hall B12
+          </div>
+          <span class="live-badge">● LIVE SESSION</span>
+        </div>
+        <div class="cockpit-stats">
+          <div class="stat-box">
+            <div id="stat-att" class="stat-val">0 / 40</div>
+            <div class="stat-lbl">NFC Checked-In</div>
+          </div>
+          <div class="stat-box">
+            <div id="stat-focus" class="stat-val">0%</div>
+            <div class="stat-lbl">Classroom Focus</div>
+          </div>
+          <div class="stat-box">
+            <div id="stat-hands" class="stat-val">0</div>
+            <div class="stat-lbl">Raised Hands</div>
+          </div>
+        </div>
+        <div class="student-grid" id="student-grid">
+          <div class="student-chip"><span class="s-dot"></span>Omar K.</div>
+          <div class="student-chip"><span class="s-dot"></span>Sara M.</div>
+          <div class="student-chip"><span class="s-dot"></span>Youssef A.</div>
+          <div class="student-chip"><span class="s-dot"></span>Nour H.</div>
+          <div class="student-chip"><span class="s-dot"></span>Karim T.</div>
+          <div class="student-chip"><span class="s-dot"></span>Laila S.</div>
+          <div class="student-chip"><span class="s-dot"></span>Ziad R.</div>
+          <div class="student-chip"><span class="s-dot"></span>Mariam F.</div>
+        </div>
+      </div>
+
+      <!-- Scroll Cue -->
+      <div id="scroll-hint">
+        <span>SCROLL TO ENGAGE</span>
+        <div class="scroll-arrow"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Act 5: Interactive Sandbox & CTA -->
+  <section class="sandbox-section">
+    <div class="sandbox-container">
+      <div class="hud-pill safe" style="margin-bottom: 12px;">
+        <span class="hud-dot"></span> INTERACTIVE SANDBOX
+      </div>
+      <h2 class="act-title">Feel the One-Tap Purge.</h2>
+      <p class="act-sub">Trigger the 3D NFC sequence on demand and watch distraction get stripped out of the classroom.</p>
+
+      <div class="sandbox-card">
+        <div class="demo-stage">
+          <div id="mini-phone" class="mini-phone">
+            <div class="mp-layer mp-back"></div>
+            <div class="mp-layer mp-pcb">NFC 13.56MHz</div>
+            <div id="mp-front" class="mp-layer mp-front">
+              ⚠<br/>DISTRACTED<br/>MODE
+            </div>
+          </div>
+          <div id="mini-core" class="mini-core">☢️</div>
+        </div>
+
+        <div class="cta-row">
+          <button id="simulate-btn" class="btn-primary">⚡ SIMULATE NFC PURGE</button>
+          <button class="btn-secondary" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">↑ REPLAY EXPERIENCE</button>
+        </div>
+      </div>
+
+      <footer>VYRA • FOCUS • ENGAGE • MASTER — SMART CLASSROOM FOCUS OS</footer>
+    </div>
+  </section>
+
+  <script>
+    // --- Utility Math ---
+    const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+    const mapRange = (v, inMin, inMax) => clamp((v - inMin) / (inMax - inMin), 0, 1);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const easeOut = t => 1 - Math.pow(1 - t, 3);
+    const easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    // --- DOM Refs ---
+    const track = document.getElementById('cinema-track');
+    const progressBar = document.getElementById('scroll-progress-bar');
+    const dangerOverlay = document.getElementById('danger-overlay');
+    const hudPill = document.getElementById('hud-pill');
+    const hudPillText = document.getElementById('hud-pill-text');
+    const actTitle = document.getElementById('act-title');
+    const actSub = document.getElementById('act-sub');
+    const scrollHint = document.getElementById('scroll-hint');
+
+    const phoneRig = document.getElementById('phone-rig');
+    const layerBack = document.getElementById('layer-back');
+    const layerPcb = document.getElementById('layer-pcb');
+    const layerCoil = document.getElementById('layer-coil');
+    const layerScreen = document.getElementById('layer-screen');
+    const layerGlass = document.getElementById('layer-glass');
+    const distractionCore = document.getElementById('distraction-core');
+    const screenChaos = document.getElementById('screen-chaos');
+    const screenFocus = document.getElementById('screen-focus');
+
+    const nfcCard = document.getElementById('nfc-card');
+    const shock1 = document.getElementById('shockwave-1');
+    const shock2 = document.getElementById('shockwave-2');
+
+    const shards = [
+      { el: document.getElementById('shard-1'), x: -195, y: -110, rot: -10 },
+      { el: document.getElementById('shard-2'), x: 195, y: -85, rot: 9 },
+      { el: document.getElementById('shard-3'), x: -185, y: 115, rot: 7 },
+      { el: document.getElementById('shard-4'), x: 190, y: 120, rot: -8 },
+    ];
+
+    const tools = [
+      document.getElementById('tool-1'),
+      document.getElementById('tool-2'),
+      document.getElementById('tool-3'),
+      document.getElementById('tool-4'),
+    ];
+
+    const cockpit = document.getElementById('cockpit-layer');
+    const statAtt = document.getElementById('stat-att');
+    const statFocus = document.getElementById('stat-focus');
+    const statHands = document.getElementById('stat-hands');
+    const studentChips = Array.from(document.querySelectorAll('.student-chip'));
+
+    // --- Canvas Background (PCB Grid + Reactive Particles) ---
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let cw = 0, ch = 0;
+    const particles = [];
+
+    function resizeCanvas() {
+      cw = canvas.width = window.innerWidth;
+      ch = canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    for (let i = 0; i < 65; i++) {
+      particles.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        vx: (Math.random() - 0.5) * 0.8,
+        vy: (Math.random() - 0.5) * 0.8,
+        r: Math.random() * 2 + 1
+      });
+    }
+
+    let currentP = 0;
+    let targetP = 0;
+    let time = 0;
+
+    function drawBackground(p) {
+      ctx.clearRect(0, 0, cw, ch);
+
+      // Blend color from Danger Crimson -> Calm Cyan
+      const calm = mapRange(p, 0.28, 0.44);
+      const r = Math.round(lerp(255, 34, calm));
+      const g = Math.round(lerp(42, 211, calm));
+      const b = Math.round(lerp(85, 238, calm));
+
+      // Subtle PCB Grid
+      const grid = cw < 768 ? 44 : 60;
+      const offsetY = (p * 420) % grid;
+      ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, 0.075)`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 0; x < cw; x += grid) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, ch);
+      }
+      for (let y = -grid; y < ch + grid; y += grid) {
+        ctx.moveTo(0, y + offsetY);
+        ctx.lineTo(cw, y + offsetY);
+      }
+      ctx.stroke();
+
+      // Glowing Particles & Circuit Links
+      const speedMult = lerp(2.6, 0.75, calm);
+      for (let i = 0; i < particles.length; i++) {
+        const pt = particles[i];
+        pt.x += pt.vx * speedMult;
+        pt.y += pt.vy * speedMult;
+        if (pt.x < 0) pt.x = cw;
+        if (pt.x > cw) pt.x = 0;
+        if (pt.y < 0) pt.y = ch;
+        if (pt.y > ch) pt.y = 0;
+
+        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.65)`;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        for (let j = i + 1; j < particles.length; j++) {
+          const p2 = particles[j];
+          const dx = pt.x - p2.x;
+          const dy = pt.y - p2.y;
+          const dist = dx * dx + dy * dy;
+          if (dist < 11500) {
+            ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${(1 - dist / 11500) * 0.16})`;
+            ctx.beginPath();
+            ctx.moveTo(pt.x, pt.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    // --- Scroll Progress Reader ---
+    function updateTargetProgress() {
+      const rect = track.getBoundingClientRect();
+      const maxScroll = track.offsetHeight - window.innerHeight;
+      if (maxScroll <= 0) return;
+      targetP = clamp(-rect.top / maxScroll, 0, 1);
+      const docMax = document.documentElement.scrollHeight - window.innerHeight;
+      progressBar.style.width = `${clamp(window.scrollY / docMax, 0, 1) * 100}%`;
+    }
+    window.addEventListener('scroll', updateTargetProgress, { passive: true });
+    updateTargetProgress();
+
+    // --- Cinema Frame Renderer ---
+    function renderScene(p) {
+      time += 0.03;
+      const isMobile = window.innerWidth <= 768;
+
+      // Scroll hint fades quickly
+      scrollHint.style.opacity = clamp(1 - p * 12, 0, 1);
+
+      // Update Act Copy & HUD Mood
+      if (p < 0.22) {
+        hudPill.classList.remove('safe');
+        hudPillText.textContent = 'SYSTEM ALERT // DISTRACTION OVERLOAD';
+        actTitle.textContent = 'Your Classroom Is Under Attack.';
+        actSub.textContent = 'Endless alerts, gaming invites, and social feeds hijack focus every 47 seconds.';
+      } else if (p < 0.54) {
+        hudPill.classList.add('safe');
+        hudPillText.textContent = 'ACT 02 // NFC HARDWARE PURGE';
+        actTitle.textContent = 'One Tap. Distraction Ejected.';
+        actSub.textContent = 'Tap the VYRA NFC card to strip away noise and lock into Smart Classroom Focus OS.';
+      } else if (p < 0.78) {
+        hudPill.classList.add('safe');
+        hudPillText.textContent = 'ACT 03 // STUDENT FOCUS ARSENAL';
+        actTitle.textContent = 'Every Study Tool. Zero Escape.';
+        actSub.textContent = 'Timer, scientific calculator, PDF reader, and offline notes built inside one locked workspace.';
+      } else {
+        hudPill.classList.add('safe');
+        hudPillText.textContent = 'ACT 04 // TEACHER LIVE COCKPIT';
+        actTitle.textContent = 'Total Classroom Visibility.';
+        actSub.textContent = 'Instant NFC attendance, live focus telemetry, and raised hands in real time.';
+      }
+
+      // Danger red vignette fades out on NFC tap
+      const purgeT = mapRange(p, 0.28, 0.42);
+      dangerOverlay.style.opacity = clamp(1 - purgeT, 0, 1);
+
+      // --- 1. Shards (Act 1 -> Shatter away on Tap) ---
+      const shardSpread = isMobile ? 0.56 : 1;
+      const shatter = easeOut(mapRange(p, 0.28, 0.40));
+      shards.forEach((s, idx) => {
+        const floatY = Math.sin(time * 1.4 + idx * 1.5) * 9;
+        const tx = s.x * shardSpread * (1 + shatter * 2.4);
+        const ty = (s.y * shardSpread + floatY) * (1 + shatter * 2.2);
+        const rot = s.rot + shatter * (idx % 2 === 0 ? -90 : 90);
+        const scale = 1 - shatter * 0.75;
+        s.el.style.opacity = clamp(1 - shatter * 1.25, 0, 1);
+        s.el.style.transform = `translate3d(${tx}px, ${ty}px, 0) rotate(${rot}deg) scale(${scale})`;
+      });
+
+      // --- 2. VYRA NFC Card Sweep (Act 2) ---
+      const cardIn = easeInOut(mapRange(p, 0.16, 0.30));
+      const cardOut = easeInOut(mapRange(p, 0.37, 0.48));
+      const cardX = lerp(-window.innerWidth * 0.65, 0, cardIn) + lerp(0, window.innerWidth * 0.65, cardOut);
+      const cardY = lerp(140, -10, cardIn) + lerp(0, -160, cardOut);
+      const cardRot = lerp(-34, -6, cardIn) + lerp(0, 28, cardOut);
+      const cardOpacity = mapRange(p, 0.15, 0.21) * (1 - mapRange(p, 0.42, 0.48));
+      nfcCard.style.opacity = cardOpacity;
+      nfcCard.style.transform = `translate3d(${cardX}px, ${cardY}px, 160px) rotate(${cardRot}deg) rotateY(${lerp(-25, 18, cardIn)}deg)`;
+
+      // --- 3. Shockwave Rings (Impact at p = 0.29 -> 0.44) ---
+      const sw1 = mapRange(p, 0.29, 0.43);
+      shock1.style.opacity = sw1 > 0 && sw1 < 1 ? (1 - sw1) * 0.9 : 0;
+      shock1.style.transform = `scale(${0.2 + easeOut(sw1) * 9.5})`;
+
+      const sw2 = mapRange(p, 0.32, 0.46);
+      shock2.style.opacity = sw2 > 0 && sw2 < 1 ? (1 - sw2) * 0.65 : 0;
+      shock2.style.transform = `scale(${0.2 + easeOut(sw2) * 11})`;
+
+      // --- 4. 3D Phone Rotation, Disassembly & Reassembly ---
+      // Shake nervously during Act 1 overload
+      const shakeAmt = (1 - mapRange(p, 0.24, 0.30)) * 3.5;
+      const shakeX = Math.sin(time * 9) * shakeAmt;
+      const shakeY = Math.cos(time * 11) * shakeAmt;
+
+      // Explode open (0.30 -> 0.39), Hold briefly, Reassemble (0.44 -> 0.54)
+      const openPhase = easeOut(mapRange(p, 0.30, 0.39));
+      const closePhase = easeInOut(mapRange(p, 0.44, 0.54));
+      const explode = clamp(openPhase - closePhase, 0, 1);
+
+      // Act 3 Shift: move phone to left (desktop) or up-center (mobile)
+      const act3In = easeInOut(mapRange(p, 0.54, 0.64));
+      const act4Out = easeInOut(mapRange(p, 0.77, 0.85));
+
+      let phoneX = shakeX;
+      let phoneY = (isMobile ? 48 : 34) + shakeY;
+      let phoneScale = isMobile ? 0.9 : 0.95;
+
+      if (isMobile) {
+        phoneY = lerp(48, -110, act3In) + shakeY;
+        phoneScale = lerp(0.9, 0.56, act3In);
+      } else {
+        phoneX = lerp(0, -window.innerWidth * 0.23, act3In) + shakeX;
+        phoneY = lerp(34, 42, act3In) + shakeY;
+        phoneScale = lerp(0.95, 0.86, act3In);
+      }
+
+      // Shrink & fade phone as Cockpit enters
+      phoneScale *= lerp(1, 0.45, act4Out);
+      const phoneOpacity = clamp(1 - act4Out * 1.35, 0, 1);
+
+      // Dramatic 3D spins: full spin + angle during disassembly
+      const spinY =
+        Math.sin(time * 0.6) * 8 * (1 - openPhase) +
+        lerp(0, -52, explode) +
+        lerp(0, 360, closePhase) +
+        lerp(0, 18, act3In);
+
+      const tiltX = lerp(6, 20, explode) + lerp(0, -4, act3In);
+      const tiltZ = lerp(0, -8, explode);
+
+      phoneRig.style.opacity = phoneOpacity;
+      phoneRig.style.transform = `translate3d(${phoneX}px, ${phoneY}px, 0) scale(${phoneScale}) rotateX(${tiltX}deg) rotateY(${spinY}deg) rotateZ(${tiltZ}deg)`;
+
+      // Layer Z-Separation during disassembly
+      const sep = isMobile ? 46 : 68;
+      layerBack.style.transform = `translateZ(${-sep * 1.4 * explode}px)`;
+      layerPcb.style.transform = `translateZ(${-sep * 0.6 * explode}px)`;
+      layerCoil.style.transform = `translateZ(${sep * 0.1 * explode}px)`;
+      layerScreen.style.transform = `translateZ(${sep * 0.85 * explode}px)`;
+      layerGlass.style.transform = `translateZ(${sep * 1.5 * explode}px)`;
+
+      // Distraction Core Ejection out of the disassembled phone
+      const ejectT = mapRange(p, 0.33, 0.47);
+      if (ejectT > 0 && ejectT < 1) {
+        const e = easeOut(ejectT);
+        distractionCore.style.opacity = ejectT < 0.72 ? 1 : (1 - (ejectT - 0.72) / 0.28);
+        distractionCore.style.transform = `translate3d(${e * (isMobile ? 210 : 340)}px, ${-e * 190}px, ${140 + e * 120}px) rotate(${e * 320}deg) scale(${0.6 + e * 0.7})`;
+      } else {
+        distractionCore.style.opacity = 0;
+      }
+
+      // Screen transition Chaos -> Focus
+      const focusFade = mapRange(p, 0.33, 0.43);
+      screenChaos.style.opacity = clamp(1 - focusFade, 0, 1);
+      screenFocus.style.opacity = focusFade;
+
+      // --- 5. Act 3: Student Arsenal Cards Flying In Horizontally ---
+      const arsenalExit = easeInOut(mapRange(p, 0.75, 0.83));
+      tools.forEach((card, i) => {
+        const start = 0.56 + i * 0.038;
+        const end = start + 0.065;
+        const enter = easeOut(mapRange(p, start, end));
+        const tx = lerp(140, 0, enter) + lerp(0, 140, arsenalExit);
+        card.style.opacity = enter * (1 - arsenalExit);
+        card.style.transform = `translate3d(${tx}px, 0, 0)`;
+      });
+
+      // --- 6. Act 4: Teacher Live Cockpit 3D Flip-In ---
+      const cockIn = easeOut(mapRange(p, 0.79, 0.91));
+      cockpit.style.opacity = cockIn;
+      cockpit.style.transform = `translate3d(0, ${lerp(130, 0, cockIn)}px, 0) rotateX(${lerp(28, 0, cockIn)}deg) scale(${lerp(0.86, 1, cockIn)})`;
+
+      // Animated live telemetry counters
+      const liveT = mapRange(p, 0.84, 0.98);
+      const attended = Math.round(liveT * 39);
+      const focusPct = Math.round(liveT * 98);
+      const hands = liveT > 0.65 ? 2 : liveT > 0.3 ? 1 : 0;
+      statAtt.textContent = `${attended} / 40`;
+      statFocus.textContent = `${focusPct}%`;
+      statHands.textContent = `${hands}`;
+
+      studentChips.forEach((chip, idx) => {
+        const threshold = (idx + 1) / (studentChips.length + 1);
+        chip.classList.toggle('active', liveT >= threshold * 0.85);
+        chip.classList.toggle('hand', liveT > 0.65 && (idx === 2 || idx === 5));
+      });
+    }
+
+    // Main Animation Loop
+    function loop() {
+      currentP = lerp(currentP, targetP, 0.1);
+      drawBackground(currentP);
+      renderScene(currentP);
+      requestAnimationFrame(loop);
+    }
+    loop();
+
+    // --- Auto-Play Cinema Mode ---
+    const autoplayBtn = document.getElementById('autoplay-btn');
+    let autoPlaying = false;
+    let autoRaf = null;
+
+    function stopAutoPlay() {
+      autoPlaying = false;
+      if (autoRaf) cancelAnimationFrame(autoRaf);
+      autoplayBtn.classList.remove('playing');
+      autoplayBtn.textContent = '▶ AUTO-PLAY CINEMA';
+    }
+
+    autoplayBtn.addEventListener('click', () => {
+      if (autoPlaying) {
+        stopAutoPlay();
+        return;
+      }
+      if (window.scrollY > track.offsetHeight - window.innerHeight - 60) {
+        window.scrollTo(0, 0);
+      }
+      autoPlaying = true;
+      autoplayBtn.classList.add('playing');
+      autoplayBtn.textContent = '■ STOP CINEMA';
+
+      const step = () => {
+        if (!autoPlaying) return;
+        const maxY = track.offsetHeight - window.innerHeight + 120;
+        const speed = window.innerWidth <= 768 ? 3.2 : 4.2;
+        window.scrollBy(0, speed);
+        if (window.scrollY >= maxY) {
+          stopAutoPlay();
+          return;
+        }
+        autoRaf = requestAnimationFrame(step);
+      };
+      autoRaf = requestAnimationFrame(step);
+    });
+
+    window.addEventListener('wheel', () => { if (autoPlaying) stopAutoPlay(); }, { passive: true });
+    window.addEventListener('touchstart', () => { if (autoPlaying) stopAutoPlay(); }, { passive: true });
+
+    // --- Interactive Sandbox Mini-Purge ---
+    const simBtn = document.getElementById('simulate-btn');
+    const miniPhone = document.getElementById('mini-phone');
+    const mpFront = document.getElementById('mp-front');
+    const miniCore = document.getElementById('mini-core');
+    let locked = false;
+
+    simBtn.addEventListener('click', () => {
+      if (!locked) {
+        simBtn.disabled = true;
+        miniPhone.classList.add('purging');
+        setTimeout(() => miniCore.classList.add('eject'), 220);
+        setTimeout(() => {
+          miniPhone.classList.remove('purging');
+          miniPhone.classList.add('locked');
+          mpFront.innerHTML = '⚡<br/>VYRA FOCUS<br/>45:00';
+          simBtn.textContent = '↺ RESET DISTRACTION';
+          simBtn.disabled = false;
+          locked = true;
+        }, 950);
+      } else {
+        miniPhone.classList.remove('locked');
+        miniCore.classList.remove('eject');
+        mpFront.innerHTML = '⚠<br/>DISTRACTED<br/>MODE';
+        simBtn.textContent = '⚡ SIMULATE NFC PURGE';
+        locked = false;
+      }
+    });
+  </script>
+</body>
+</html>
