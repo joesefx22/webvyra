@@ -41,7 +41,7 @@
     }
   </script>
 
-  <!-- GSAP 3 + ScrollTrigger CDN (with native fallback in JS if offline) -->
+  <!-- GSAP 3 + ScrollTrigger CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
 
@@ -74,7 +74,6 @@
       inset: 0;
       width: 100vw;
       height: 100vh;
-      height: 100dvh;
       z-index: 0;
       pointer-events: none;
     }
@@ -128,6 +127,10 @@
       animation: glitchJitter 0.18s steps(2) infinite;
     }
 
+    @keyframes scanlineMove {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(100%); }
+    }
     .scanlines::after {
       content: '';
       position: absolute;
@@ -310,7 +313,6 @@
       position: sticky;
       top: 0;
       height: 100vh;
-      height: 100dvh;
       width: 100%;
       overflow: hidden;
       display: flex;
@@ -372,20 +374,15 @@
       <!-- Brand Logo + Wordmark -->
       <a href="#cinema-track" onclick="jumpToProgress(0, event)" class="flex items-center gap-3 group">
         <div class="w-10 h-10 rounded-xl shadow-lg shadow-cyan-500/25 transition-transform duration-300 group-hover:scale-105">
-          <!-- Exact VYRA SVG Logo -->
           <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
             <rect width="64" height="64" rx="16" fill="#FFFFFF"/>
-            <!-- Dark Navy Graduation Cap -->
             <path d="M32 11L11 20.5L32 30L53 20.5L32 11Z" fill="#0C234B"/>
             <path d="M19.5 25V31.5C19.5 34 25.1 36.2 32 36.2C38.9 36.2 44.5 34 44.5 31.5V25L32 30.8L19.5 25Z" fill="#132F63"/>
-            <!-- Gold Tassel (#F5A623) -->
             <path d="M47.5 23V32.2" stroke="#F5A623" stroke-width="2.4" stroke-linecap="round"/>
             <circle cx="47.5" cy="33.8" r="2.4" fill="#F5A623"/>
-            <!-- Open Book Left Page (Deep Navy #0C234B) -->
             <path d="M13.5 34.8C19.4 34.8 25.8 36.5 30.8 40.2V53C25.8 49.6 19.4 48 13.5 48V34.8Z" fill="#0C234B"/>
             <path d="M17 39.5C20.8 39.8 24.4 40.8 27.4 42.5" stroke="#22D3EE" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
             <path d="M17 43.5C20.8 43.8 24.4 44.8 27.4 46.5" stroke="#22D3EE" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
-            <!-- Open Book Right Page (Glowing Cyan Circuit Traces) -->
             <path d="M33.2 40.2C38.2 36.5 44.6 34.8 50.5 34.8V48C44.6 48 38.2 49.6 33.2 53V40.2Z" fill="#E0F7FA"/>
             <path d="M34.5 49.8V42.8L40.5 38.8H46" stroke="#06B6D4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M38.5 48.5V44.4L43.5 42.4H48" stroke="#22D3EE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -441,32 +438,28 @@
   <section id="cinema-track">
     <div id="cinema-stage">
 
-      <!-- ===================================================== -->
-      <!-- ACT 1 COPY OVERLAY (Left Side Kinetic Typography)     -->
-      <!-- ===================================================== -->
-      <div id="act1-copy" class="absolute left-5 sm:left-10 lg:left-16 top-20 sm:top-1/2 sm:-translate-y-1/2 max-w-lg z-30 pointer-events-none">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full danger-panel font-mono text-[10px] sm:text-xs font-bold tracking-widest text-rose-300 mb-3 sm:mb-4">
+      <!-- ACT 1 COPY OVERLAY -->
+      <div id="act1-copy" class="absolute left-5 sm:left-10 lg:left-16 top-24 sm:top-1/2 sm:-translate-y-1/2 max-w-lg z-30 pointer-events-none">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full danger-panel font-mono text-[10px] sm:text-xs font-bold tracking-widest text-rose-300 mb-4">
           <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
           <span>ALERT // ATTENTION HIJACKED</span>
         </div>
-        <h1 class="font-display font-extrabold text-3xl sm:text-6xl lg:text-7xl leading-[0.98] tracking-tight text-white uppercase">
+        <h1 class="font-display font-extrabold text-4xl sm:text-6xl lg:text-7xl leading-[0.98] tracking-tight text-white uppercase">
           YOUR FOCUS IS
           <span class="block text-transparent bg-clip-text bg-gradient-to-r from-[#FF1E42] via-[#FF0055] to-[#FF9500] text-glow-red mt-1">
             UNDER ATTACK
           </span>
         </h1>
-        <p class="mt-3 sm:mt-4 text-xs sm:text-base text-slate-300/90 max-w-md font-body leading-relaxed">
+        <p class="mt-4 text-sm sm:text-base text-slate-300/90 max-w-md font-body leading-relaxed">
           Relentless pings, infinite doomscroll loops, and dopamine traps hijack student attention every 47 seconds.
         </p>
-        <div class="mt-4 sm:mt-5 flex flex-wrap gap-2 font-mono text-[10px] sm:text-xs">
+        <div class="mt-5 flex flex-wrap gap-2 font-mono text-[10px] sm:text-xs">
           <span class="danger-panel px-3 py-1.5 rounded-lg text-rose-300">DOPAMINE SPIKE +340%</span>
           <span class="danger-panel px-3 py-1.5 rounded-lg text-amber-300">TIME LOST: 02:47:19</span>
         </div>
       </div>
 
-      <!-- ===================================================== -->
-      <!-- ACT 2 COPY OVERLAY (Top Center Cinematic Callout)     -->
-      <!-- ===================================================== -->
+      <!-- ACT 2 COPY OVERLAY -->
       <div id="act2-copy" class="absolute top-20 sm:top-24 inset-x-0 text-center px-4 z-30 opacity-0 pointer-events-none">
         <span class="inline-block px-3.5 py-1 rounded-full hud-panel font-mono text-[10px] sm:text-xs font-bold tracking-[0.22em] text-cyan-300 mb-2">
           ACT 02 // HARDWARE-LEVEL NFC PURGE
@@ -479,42 +472,37 @@
         </p>
       </div>
 
-      <!-- ===================================================== -->
       <!-- CENTERPIECE 3D EXPLODED PHONE RIG + NFC CARD + SHARDS -->
-      <!-- ===================================================== -->
       <div id="hero-3d-wrapper" class="phone-scene relative flex items-center justify-center z-20">
 
-        <!-- Angry Pulsing Red Danger Rings (Act 1) -->
-        <div id="danger-ring-1" class="absolute w-[320px] h-[320px] sm:w-[460px] sm:h-[460px] rounded-full border-2 border-rose-500/60 shadow-[0_0_50px_rgba(255,30,66,0.45)] pointer-events-none"></div>
-        <div id="danger-ring-2" class="absolute w-[400px] h-[400px] sm:w-[560px] sm:h-[560px] rounded-full border border-dashed border-amber-500/45 pointer-events-none"></div>
+        <div id="danger-ring-1" class="absolute w-[340px] h-[340px] sm:w-[460px] sm:h-[460px] rounded-full border-2 border-rose-500/60 shadow-[0_0_50px_rgba(255,30,66,0.45)] pointer-events-none"></div>
+        <div id="danger-ring-2" class="absolute w-[420px] h-[420px] sm:w-[560px] sm:h-[560px] rounded-full border border-dashed border-amber-500/45 pointer-events-none"></div>
 
-        <!-- Cyan NFC Shockwave Ring (Act 2) -->
         <div id="nfc-shockwave" class="absolute w-44 h-44 rounded-full border-4 border-cyan-300 shadow-[0_0_80px_rgba(34,211,238,0.95),inset_0_0_40px_rgba(34,211,238,0.6)] opacity-0 pointer-events-none"></div>
 
-        <!-- 6 Menacing Red/Magenta Distraction Alert Shards Orbiting Phone -->
-        <div id="shard-1" class="alert-shard -top-10 -right-12 sm:-right-40 danger-panel px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl font-mono text-[10px] sm:text-[11px] font-bold text-rose-300">
+        <div id="shard-1" class="alert-shard -top-10 -right-24 sm:-right-40 danger-panel px-3.5 py-2 rounded-xl font-mono text-[11px] font-bold text-rose-300">
           ⚠ DOPAMINE SPIKE +340%
         </div>
-        <div id="shard-2" class="alert-shard top-16 -left-14 sm:-left-44 danger-panel px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl font-mono text-[10px] sm:text-[11px] font-bold text-amber-300">
+        <div id="shard-2" class="alert-shard top-16 -left-24 sm:-left-44 danger-panel px-3.5 py-2 rounded-xl font-mono text-[11px] font-bold text-amber-300">
           🔴 99+ UNREAD PINGS
         </div>
-        <div id="shard-3" class="alert-shard bottom-24 -right-12 sm:-right-44 danger-panel px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl font-mono text-[10px] sm:text-[11px] font-bold text-rose-200">
+        <div id="shard-3" class="alert-shard bottom-24 -right-20 sm:-right-44 danger-panel px-3.5 py-2 rounded-xl font-mono text-[11px] font-bold text-rose-200">
           ⚡ DOOMSCROLL LOOP ACTIVE
         </div>
-        <div id="shard-4" class="alert-shard -bottom-6 -left-12 sm:-left-36 danger-panel px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl font-mono text-[10px] sm:text-[11px] font-bold text-fuchsia-300">
+        <div id="shard-4" class="alert-shard -bottom-6 -left-16 sm:-left-36 danger-panel px-3.5 py-2 rounded-xl font-mono text-[11px] font-bold text-fuchsia-300">
           ✕ ATTENTION HIJACKED
         </div>
-        <div id="shard-5" class="alert-shard top-1/2 -right-16 sm:-right-52 danger-panel px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg font-mono text-[9px] sm:text-[10px] font-bold text-red-400">
+        <div id="shard-5" class="alert-shard top-1/2 -right-28 sm:-right-52 danger-panel px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold text-red-400">
           [ERR_FOCUS_0x00]
         </div>
-        <div id="shard-6" class="alert-shard -top-14 left-4 danger-panel px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg font-mono text-[9px] sm:text-[10px] font-bold text-amber-400">
+        <div id="shard-6" class="alert-shard -top-14 left-4 danger-panel px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold text-amber-400">
           TIME LOST 02:47:19
         </div>
 
         <!-- 5-LAYER 3D EXPLODED SMARTPHONE RIG -->
         <div id="phone-rig" class="phone-rig">
 
-          <!-- LAYER 1: BACK TITANIUM CHASSIS (with glowing NFC Coil Ring) -->
+          <!-- LAYER 1: BACK TITANIUM CHASSIS -->
           <div id="hw-chassis" class="hw-layer layer-chassis flex flex-col items-center justify-center">
             <div class="w-28 h-28 rounded-full border-2 border-cyan-400/50 shadow-[0_0_30px_rgba(34,211,238,0.35)] flex items-center justify-center">
               <div class="w-20 h-20 rounded-full border border-dashed border-cyan-300/60 flex items-center justify-center font-mono text-[9px] text-cyan-300 tracking-widest">
@@ -524,7 +512,7 @@
             <span class="mt-4 font-mono text-[9px] tracking-[0.25em] text-slate-400">TITANIUM CHASSIS</span>
           </div>
 
-          <!-- LAYER 2: INTERNAL MOTHERBOARD / PCB CIRCUIT LAYER -->
+          <!-- LAYER 2: INTERNAL MOTHERBOARD / PCB -->
           <div id="hw-pcb" class="hw-layer layer-pcb p-4 flex flex-col justify-between">
             <svg viewBox="0 0 220 460" class="w-full h-full opacity-90" fill="none">
               <path d="M20 40 H90 L110 60 V140 H180" stroke="#22D3EE" stroke-width="1.5" opacity="0.7"/>
@@ -540,7 +528,7 @@
             </svg>
           </div>
 
-          <!-- LAYER 3: THE DISTRACTION CORE (Menacing Corrupted Red Microchip) -->
+          <!-- LAYER 3: THE DISTRACTION CORE -->
           <div id="hw-distraction-core" class="layer-distraction-core">
             <div class="absolute -inset-2 rounded-2xl border border-dashed border-rose-500/70 animate-spin" style="animation-duration: 6s;"></div>
             <svg class="w-9 h-9 text-rose-500 mb-1 drop-shadow-[0_0_12px_rgba(255,30,66,0.9)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -552,28 +540,27 @@
             <span class="font-mono text-[8px] text-amber-400 tracking-widest mt-0.5">// NOISE CORE</span>
           </div>
 
-          <!-- LAYER 4: OLED DISPLAY MATRIX (Crossfades Chaos -> Focus Mode) -->
+          <!-- LAYER 4: OLED DISPLAY MATRIX -->
           <div id="hw-oled" class="hw-layer layer-oled">
-            <!-- Dynamic Island -->
             <div class="absolute top-2.5 left-1/2 -translate-x-1/2 w-20 h-5 bg-black rounded-full z-30 border border-white/10"></div>
 
-            <!-- SCREEN A: DANGEROUS DISTRACTION OVERLOAD -->
+            <!-- SCREEN A: OVERLOAD -->
             <div id="screen-overload" class="absolute inset-0 pt-10 px-3.5 pb-4 bg-gradient-to-b from-[#2A0410] via-[#12030A] to-[#080207] scanlines flex flex-col justify-between">
               <div class="text-center glitch-active">
                 <div class="font-mono text-[10px] font-bold text-rose-400 tracking-widest">CRITICAL OVERLOAD</div>
-                <div class="font-display text-2xl sm:text-3xl font-extrabold text-white text-glow-red">99+ ALERTS</div>
+                <div class="font-display text-3xl font-extrabold text-white text-glow-red">99+ ALERTS</div>
               </div>
               <div class="space-y-2 my-auto">
                 <div class="bg-rose-950/75 border border-rose-500/60 rounded-xl p-2 flex items-center justify-between">
-                  <span class="font-mono text-[9px] sm:text-[10px] text-rose-200 font-bold">DOOMSCROLL_FEED</span>
+                  <span class="font-mono text-[10px] text-rose-200 font-bold">DOOMSCROLL_FEED</span>
                   <span class="font-mono text-[9px] bg-rose-600 text-white px-1.5 py-0.5 rounded">LIVE</span>
                 </div>
                 <div class="bg-amber-950/70 border border-amber-500/60 rounded-xl p-2 flex items-center justify-between">
-                  <span class="font-mono text-[9px] sm:text-[10px] text-amber-200 font-bold">GROUP_CHAT_SPAM</span>
+                  <span class="font-mono text-[10px] text-amber-200 font-bold">GROUP_CHAT_SPAM</span>
                   <span class="font-mono text-[9px] bg-amber-600 text-black font-bold px-1.5 py-0.5 rounded">42</span>
                 </div>
                 <div class="bg-fuchsia-950/70 border border-fuchsia-500/60 rounded-xl p-2 flex items-center justify-between">
-                  <span class="font-mono text-[9px] sm:text-[10px] text-fuchsia-200 font-bold">DOPAMINE_TRAP</span>
+                  <span class="font-mono text-[10px] text-fuchsia-200 font-bold">DOPAMINE_TRAP</span>
                   <span class="font-mono text-[9px] text-fuchsia-300">+340%</span>
                 </div>
               </div>
@@ -582,15 +569,14 @@
               </div>
             </div>
 
-            <!-- SCREEN B: PRISTINE VYRA FOCUS MODE -->
+            <!-- SCREEN B: FOCUS MODE -->
             <div id="screen-focus" class="absolute inset-0 pt-10 px-4 pb-4 bg-gradient-to-b from-[#07132B] via-[#060C1F] to-[#040714] flex flex-col items-center justify-between opacity-0">
-              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 font-mono text-[8px] sm:text-[9px] font-bold text-cyan-300">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 font-mono text-[9px] font-bold text-cyan-300">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                 <span>FOCUS LOCKED • NFC VERIFIED</span>
               </div>
 
-              <!-- Circular 45:00 Timer -->
-              <div class="relative w-32 h-32 sm:w-40 sm:h-40 flex items-center justify-center my-auto">
+              <div class="relative w-36 h-36 sm:w-40 sm:h-40 flex items-center justify-center my-auto">
                 <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
                   <circle cx="60" cy="60" r="52" stroke="rgba(34,211,238,0.14)" stroke-width="6" fill="none"/>
                   <circle cx="60" cy="60" r="52" stroke="url(#focusRingGrad)" stroke-width="6" stroke-linecap="round" fill="none" stroke-dasharray="326" stroke-dashoffset="65"/>
@@ -602,14 +588,14 @@
                   </defs>
                 </svg>
                 <div class="absolute inset-0 flex flex-col items-center justify-center">
-                  <span class="font-mono text-2xl sm:text-4xl font-bold text-white text-glow-cyan">45:00</span>
-                  <span class="font-mono text-[8px] sm:text-[9px] tracking-[0.2em] text-cyan-300 mt-0.5">ZERO NOISE</span>
+                  <span class="font-mono text-3xl sm:text-4xl font-bold text-white text-glow-cyan">45:00</span>
+                  <span class="font-mono text-[9px] tracking-[0.2em] text-cyan-300 mt-0.5">ZERO NOISE</span>
                 </div>
               </div>
 
-              <div class="w-full bg-cyan-950/45 border border-cyan-400/25 rounded-xl p-2 sm:p-2.5 text-center">
-                <div class="font-mono text-[9px] sm:text-[10px] font-bold text-white">VYRA FOCUS OS ACTIVE</div>
-                <div class="font-mono text-[8px] sm:text-[9px] text-cyan-300/80 mt-0.5">STUDY ARSENAL UNLOCKED</div>
+              <div class="w-full bg-cyan-950/45 border border-cyan-400/25 rounded-xl p-2.5 text-center">
+                <div class="font-mono text-[10px] font-bold text-white">VYRA FOCUS OS ACTIVE</div>
+                <div class="font-mono text-[9px] text-cyan-300/80 mt-0.5">STUDY ARSENAL UNLOCKED</div>
               </div>
             </div>
           </div>
@@ -618,7 +604,7 @@
           <div id="hw-glass" class="hw-layer layer-glass"></div>
         </div>
 
-        <!-- VYRA NFC CARD (Sweeps in across phone in Act 2) -->
+        <!-- VYRA NFC CARD -->
         <div id="hero-nfc-card" class="vyra-nfc-card absolute z-40 p-4 flex flex-col justify-between opacity-0 pointer-events-none">
           <div class="flex items-start justify-between">
             <div class="flex items-center gap-2">
@@ -635,10 +621,8 @@
                   <path d="M38.5 48.5V44.4L43.5 42.4H48" stroke="#22D3EE" stroke-width="2.2" stroke-linecap="round"/>
                 </svg>
               </div>
-              <!-- Gold EMV Chip -->
               <div class="w-7 h-5 rounded bg-gradient-to-br from-amber-300 via-yellow-500 to-amber-700 border border-amber-200/60"></div>
             </div>
-            <!-- NFC Waves -->
             <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" d="M8.5 14.5A3.5 3.5 0 0 0 8.5 9.5"/>
               <path stroke-linecap="round" d="M12 17a7 7 0 0 0 0-10"/>
@@ -652,11 +636,8 @@
         </div>
       </div>
 
-      <!-- ===================================================== -->
-      <!-- ACT 3 OVERLAY: HORIZONTAL STUDENT ARSENAL SWEEP       -->
-      <!-- ===================================================== -->
+      <!-- ACT 3 OVERLAY: HORIZONTAL STUDENT ARSENAL SWEEP -->
       <div id="act3-arsenal" class="absolute inset-0 z-20 pointer-events-none opacity-0 flex items-center">
-        <!-- Animated SVG Laser Connector Lines (Desktop) -->
         <svg id="arsenal-lasers" class="hidden lg:block absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1440 900" preserveAspectRatio="none">
           <path d="M360 450 L620 260" stroke="url(#laserGrad)" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.65"/>
           <path d="M360 450 L620 450" stroke="url(#laserGrad)" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.65"/>
@@ -669,7 +650,6 @@
           </defs>
         </svg>
 
-        <!-- Right-Side Horizontal Sweeping HUD Modules -->
         <div class="w-full lg:w-[62%] ml-auto px-5 sm:px-10 lg:pr-20">
           <div class="mb-6">
             <span class="font-mono text-xs font-bold tracking-[0.25em] text-cyan-400">ACT 03 // THE STUDENT ARSENAL</span>
@@ -678,9 +658,7 @@
             </h2>
           </div>
 
-          <!-- Horizontal Sweeping Track -->
           <div id="arsenal-track" class="flex gap-5 will-change-transform">
-            <!-- Module 1 -->
             <div class="hud-panel rounded-2xl p-5 min-w-[260px] sm:min-w-[300px] border-t-2 border-t-cyan-400">
               <div class="font-mono text-[10px] text-cyan-300 mb-2">MODULE 01 // LOCK</div>
               <h3 class="font-display font-bold text-lg text-white">Zero-Distraction Timer</h3>
@@ -690,7 +668,6 @@
               </div>
             </div>
 
-            <!-- Module 2 -->
             <div class="hud-panel rounded-2xl p-5 min-w-[260px] sm:min-w-[300px] border-t-2 border-t-blue-400">
               <div class="font-mono text-[10px] text-blue-300 mb-2">MODULE 02 // COMPUTE</div>
               <h3 class="font-display font-bold text-lg text-white">Scientific Calculator</h3>
@@ -700,7 +677,6 @@
               </div>
             </div>
 
-            <!-- Module 3 -->
             <div class="hud-panel rounded-2xl p-5 min-w-[260px] sm:min-w-[300px] border-t-2 border-t-cyan-300">
               <div class="font-mono text-[10px] text-cyan-200 mb-2">MODULE 03 // STUDY</div>
               <h3 class="font-display font-bold text-lg text-white">Smart PDF Reader & Notes</h3>
@@ -710,7 +686,6 @@
               </div>
             </div>
 
-            <!-- Module 4 -->
             <div class="hud-panel rounded-2xl p-5 min-w-[260px] sm:min-w-[300px] border-t-2 border-t-emerald-400">
               <div class="font-mono text-[10px] text-emerald-300 mb-2">MODULE 04 // SYNC</div>
               <h3 class="font-display font-bold text-lg text-white">Offline-First Engine</h3>
@@ -723,46 +698,39 @@
         </div>
       </div>
 
-      <!-- ===================================================== -->
-      <!-- ACT 4 OVERLAY: 3D TEACHER LIVE COCKPIT                -->
-      <!-- ===================================================== -->
-      <div id="act4-cockpit-wrap" class="absolute inset-0 z-[25] pointer-events-none opacity-0 flex items-center justify-center px-4 sm:px-8 lg:px-16" style="perspective: 1400px;">
-        <div id="cockpit-board" class="hud-panel rounded-3xl w-full max-w-5xl p-4 sm:p-7 border border-cyan-400/35 will-change-transform max-h-[84vh] overflow-y-auto">
-          <!-- Cockpit Header -->
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3 sm:pb-4 mb-4 sm:mb-5">
+      <!-- ACT 4 OVERLAY: 3D TEACHER LIVE COCKPIT -->
+      <div id="act4-cockpit-wrap" class="absolute inset-0 z-25 pointer-events-none opacity-0 flex items-center justify-center px-4 sm:px-8 lg:px-16" style="perspective: 1400px;">
+        <div id="cockpit-board" class="hud-panel rounded-3xl w-full max-w-5xl p-5 sm:p-7 border border-cyan-400/35 will-change-transform">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4 mb-5">
             <div>
               <div class="font-mono text-[10px] tracking-[0.25em] text-cyan-400">ACT 04 // TEACHER LIVE COCKPIT</div>
-              <h2 class="font-display font-extrabold text-xl sm:text-3xl text-white uppercase">CLASSROOM COMMAND CENTER</h2>
+              <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-white uppercase">CLASSROOM COMMAND CENTER</h2>
             </div>
-            <div class="flex items-center gap-3 sm:gap-4 font-mono">
-              <div class="bg-slate-950/80 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl border border-cyan-500/25">
+            <div class="flex items-center gap-4 font-mono">
+              <div class="bg-slate-950/80 px-3.5 py-2 rounded-xl border border-cyan-500/25">
                 <div class="text-[9px] text-slate-400">ATTENDANCE</div>
-                <div class="text-sm sm:text-lg font-bold text-cyan-300"><span id="ck-att">0</span> / 40 PRESENT</div>
+                <div class="text-base sm:text-lg font-bold text-cyan-300"><span id="ck-att">0</span> / 40 PRESENT</div>
               </div>
-              <div class="bg-slate-950/80 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl border border-emerald-500/25">
+              <div class="bg-slate-950/80 px-3.5 py-2 rounded-xl border border-emerald-500/25">
                 <div class="text-[9px] text-slate-400">FOCUS SCORE</div>
-                <div class="text-sm sm:text-lg font-bold text-emerald-400"><span id="ck-focus">0</span>%</div>
+                <div class="text-base sm:text-lg font-bold text-emerald-400"><span id="ck-focus">0</span>%</div>
               </div>
             </div>
           </div>
 
-          <!-- Focus Score Progress Bar -->
-          <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden mb-4 sm:mb-5">
+          <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden mb-5">
             <div id="ck-focus-bar" class="h-full w-0 bg-gradient-to-r from-cyan-400 via-blue-500 to-emerald-400 rounded-full"></div>
           </div>
 
-          <!-- Grid: 12 Live Student Nodes + Live Engagement Waveform -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
-            <div id="ck-students" class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 sm:gap-2.5">
-              <!-- Populated by JS -->
-            </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div id="ck-students" class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
 
             <div class="lg:col-span-4 bg-slate-950/75 rounded-2xl p-4 border border-white/10 flex flex-col justify-between">
               <div class="flex items-center justify-between font-mono text-[10px] text-cyan-300 mb-2">
                 <span>LIVE ENGAGEMENT WAVE</span>
                 <span class="text-emerald-400">● LIVE</span>
               </div>
-              <svg viewBox="0 0 260 110" class="w-full h-24 sm:h-28" fill="none">
+              <svg viewBox="0 0 260 110" class="w-full h-28" fill="none">
                 <path d="M0 95 H260" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
                 <path d="M0 55 H260" stroke="rgba(255,255,255,0.06)" stroke-width="1" stroke-dasharray="4 4"/>
                 <path id="ck-wave-path" d="M0 90 Q25 85 45 72 T90 60 T135 42 T180 35 T225 22 T260 18" stroke="#22D3EE" stroke-width="3" stroke-linecap="round" stroke-dasharray="320" stroke-dashoffset="320"/>
@@ -776,7 +744,6 @@
         </div>
       </div>
 
-      <!-- Scroll Cue (Bottom Center in Act 1) -->
       <div id="scroll-cue" class="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1 font-mono text-[10px] tracking-[0.25em] text-slate-400 pointer-events-none">
         <span>SCROLL TO INITIATE PURGE</span>
         <span class="text-cyan-400 text-sm animate-bounce">↓</span>
@@ -799,18 +766,16 @@
           TEST THE <span class="text-cyan-400 text-glow-cyan">NFC PURGE</span> LIVE
         </h2>
         <p class="text-sm sm:text-base text-slate-300 mt-3 font-body">
-          Drag or tap the VYRA NFC Card onto the phone below—or hit Simulate—to trigger the 3D hardware disassembly and Distraction Core ejection on demand.
+          Drag or click the VYRA NFC Card onto the phone below—or hit Simulate—to trigger the 3D hardware disassembly and Distraction Core ejection on demand.
         </p>
       </div>
 
-      <!-- Interactive Sandbox Stage -->
       <div class="hud-panel rounded-3xl p-6 sm:p-10 border border-cyan-400/30 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center relative overflow-hidden">
 
-        <!-- Left: Draggable / Clickable VYRA NFC Card + Controls -->
         <div class="lg:col-span-5 flex flex-col items-center text-center gap-6">
           <div id="sb-card" draggable="true" onclick="runSandboxPurge()" class="vyra-nfc-card p-4 flex flex-col justify-between text-left cursor-grab active:cursor-grabbing hover:scale-105 transition-transform duration-300 ring-2 ring-cyan-400/50">
             <div class="flex items-start justify-between">
-              <span class="font-mono text-[9px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold">DRAG OR TAP</span>
+              <span class="font-mono text-[9px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold">DRAG OR CLICK</span>
               <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" d="M8.5 14.5A3.5 3.5 0 0 0 8.5 9.5"/>
                 <path stroke-linecap="round" d="M12 17a7 7 0 0 0 0-10"/>
@@ -834,29 +799,24 @@
           <div id="sb-status" class="font-mono text-xs text-rose-400">STATUS: DISTRACTION OVERLOAD DETECTED</div>
         </div>
 
-        <!-- Right: Interactive 3D Mini Exploded Phone Dropzone -->
         <div id="sb-dropzone" class="lg:col-span-7 flex items-center justify-center min-h-[380px] relative" style="perspective: 1200px;">
           <div id="sb-phone-rig" class="relative w-52 h-[370px] transition-transform duration-700" style="transform-style: preserve-3d; transform: rotateY(-18deg) rotateX(8deg);">
-            <!-- Back -->
             <div id="sb-layer-back" class="absolute inset-0 rounded-[32px] layer-chassis transition-transform duration-700"></div>
-            <!-- Core -->
             <div id="sb-layer-core" class="layer-distraction-core transition-all duration-700" style="width: 112px; height: 112px; margin-left: -56px; margin-top: -56px;">
               <span class="font-mono text-[8px] font-bold text-rose-200 text-center">DISTRACTION<br/>CORE</span>
             </div>
-            <!-- OLED -->
             <div id="sb-layer-oled" class="absolute inset-2 rounded-[26px] bg-[#1E040C] border border-rose-500/50 p-4 flex flex-col items-center justify-between text-center transition-all duration-700">
               <span id="sb-pill" class="font-mono text-[9px] px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 font-bold">OVERLOAD</span>
               <div id="sb-screen-main" class="my-auto">
                 <div class="font-display text-2xl font-extrabold text-rose-400">99+</div>
                 <div class="font-mono text-[9px] text-rose-200 mt-1">NOISE DETECTED</div>
               </div>
-              <span id="sb-foot" class="font-mono text-[9px] text-slate-400">TAP OR DROP NFC CARD</span>
+              <span id="sb-foot" class="font-mono text-[9px] text-slate-400">DROP NFC CARD HERE</span>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Studio Finale Dual CTAs -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-12">
         <div class="hud-panel rounded-3xl p-8 flex flex-col justify-between border border-cyan-400/30">
           <div>
@@ -885,7 +845,6 @@
         </div>
       </div>
 
-      <!-- Minimal Brand Footer -->
       <footer class="mt-16 pt-8 border-t border-white/10 text-center flex flex-col items-center gap-2">
         <div class="font-display font-extrabold text-xl tracking-widest text-white">VYRA</div>
         <div class="font-mono text-xs tracking-[0.3em] text-cyan-400">FOCUS • ENGAGE • MASTER</div>
@@ -930,25 +889,22 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- ENGINE: CANVAS BACKDROP + 60FPS SCROLL CHOREOGRAPHY       -->
+  <!-- ENGINE: CANVAS BACKDROP + CHOREOGRAPHY                    -->
   <!-- ========================================================= -->
   <script>
     const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
     const lerp = (a, b, t) => a + (b - a) * t;
     const mapRange = (v, iMin, iMax, oMin, oMax) => oMin + (oMax - oMin) * clamp((v - iMin) / (iMax - iMin));
 
-    // Global reactive state shared between Scroll Engine and Canvas
     const appState = {
-      scrollP: 0,      // 0..1 across cinema track
-      globalP: 0,      // 0..1 across full document
-      dangerAmt: 1,    // 1 in Act 1, drops to 0 after NFC Purge
-      shockwave: 0,    // 0..1 expanding cyan ring on canvas
+      scrollP: 0,
+      globalP: 0,
+      dangerAmt: 1,
+      shockwave: 0,
       autoPlaying: false
     };
 
-    // =========================================================
     // 1. FULL-SCREEN REACTIVE HTML5 CANVAS BACKDROP
-    // =========================================================
     const canvas = document.getElementById('vyra-canvas');
     const ctx = canvas.getContext('2d');
     let cw = 0, ch = 0;
@@ -1039,7 +995,7 @@
       });
       ctx.restore();
 
-      // Danger Interference Waveform (Act 1)
+      // Danger Interference Jagged Waveform
       if (d > 0.05) {
         ctx.save();
         ctx.strokeStyle = `rgba(255, 30, 66, ${d * 0.45})`;
@@ -1067,7 +1023,7 @@
         ctx.fill();
       });
 
-      // Cyan Expanding Shockwave Ring (Act 2 Purge)
+      // Cyan Expanding Shockwave Ring
       if (appState.shockwave > 0.01 && appState.shockwave < 0.99) {
         const radius = appState.shockwave * Math.max(cw, ch) * 0.9;
         const alpha = Math.sin(appState.shockwave * Math.PI);
@@ -1085,9 +1041,7 @@
       requestAnimationFrame(drawCanvas);
     }
 
-    // =========================================================
     // 2. POPULATE ACT 4 TEACHER COCKPIT STUDENT NODES
-    // =========================================================
     const cockpitStudents = [
       { name: 'Liam Carter', hand: false },
       { name: 'Maya Chen', hand: false },
@@ -1118,9 +1072,7 @@
       ckGrid.appendChild(el);
     });
 
-    // =========================================================
     // 3. MASTER SCROLL CHOREOGRAPHY
-    // =========================================================
     const track = document.getElementById('cinema-track');
     const act1Copy = document.getElementById('act1-copy');
     const act2Copy = document.getElementById('act2-copy');
@@ -1203,9 +1155,10 @@
 
       appState.dangerAmt = 1 - mapRange(p, 0.30, 0.42, 0, 1);
       appState.shockwave = mapRange(p, 0.29, 0.43, 0, 1);
+
       scrollCue.style.opacity = clamp(1 - p * 12, 0, 1);
 
-      // ACT 1 (0% -> 22%)
+      // ACT 1
       const act1Out = mapRange(p, 0.16, 0.24, 0, 1);
       act1Copy.style.opacity = 1 - act1Out;
       act1Copy.style.transform = `translate3d(${-act1Out * 90}px, ${isMobile ? 0 : '-50%'}, 0)`;
@@ -1228,7 +1181,7 @@
         s.el.style.filter = `blur(${shardBlast * 8}px)`;
       });
 
-      // ACT 2 (22% -> 50%)
+      // ACT 2
       const act2In = mapRange(p, 0.21, 0.26, 0, 1);
       const act2Out = mapRange(p, 0.47, 0.52, 0, 1);
       act2Copy.style.opacity = act2In * (1 - act2Out);
@@ -1275,16 +1228,16 @@
       screenOverload.style.opacity = 1 - focusT;
       screenFocus.style.opacity = focusT;
 
-      // PHONE RIG MASTER 3D POSITION & ROTATION
+      // PHONE RIG MASTER POSITION
       let rigX = isDesktop ? 220 : 0;
-      let rigY = isMobile ? 95 : 0;
-      let rigScale = isMobile ? 0.78 : 1;
+      let rigY = isMobile ? 55 : 0;
+      let rigScale = isMobile ? 0.82 : 1;
       let rotY = -22 + mapRange(p, 0, 0.22, 0, 38);
       let rotX = 12 - mapRange(p, 0, 0.22, 0, 4);
 
       const toCenter = mapRange(p, 0.18, 0.28, 0, 1);
       rigX = lerp(rigX, 0, toCenter);
-      rigY = lerp(rigY, isMobile ? 35 : 15, toCenter);
+      rigY = lerp(rigY, isMobile ? 25 : 15, toCenter);
       if (p >= 0.22 && p < 0.50) {
         rotY = lerp(16, -40, explodeOut) * (1 - snapBack);
         rotX = lerp(8, 20, explodeOut) * (1 - snapBack);
@@ -1297,7 +1250,7 @@
         rigX = lerp(0, leftTargetX, toLeft);
         rotY = lerp(0, 20, toLeft);
         rotX = lerp(0, 4, toLeft);
-        rigScale = lerp(isMobile ? 0.78 : 1, isDesktop ? 0.9 : 0.65, toLeft);
+        rigScale = lerp(isMobile ? 0.82 : 1, isDesktop ? 0.9 : 0.65, toLeft);
       }
 
       if (p >= 0.74) {
@@ -1309,15 +1262,14 @@
 
       phoneRig.style.transform = `translate3d(${rigX}px, ${rigY}px, 0) rotateY(${rotY}deg) rotateX(${rotX}deg) scale(${rigScale})`;
 
-      // ACT 3 (50% -> 75%): HORIZONTAL STUDENT ARSENAL SWEEP
+      // ACT 3
       const a3In = mapRange(p, 0.52, 0.58, 0, 1);
       const a3Out = mapRange(p, 0.72, 0.77, 0, 1);
       act3Arsenal.style.opacity = a3In * (1 - a3Out);
-      const maxSweep = Math.max(480, arsenalTrack.scrollWidth - arsenalTrack.parentElement.clientWidth + 40);
-      const sweepX = lerp(isMobile ? 30 : 180, -maxSweep, mapRange(p, 0.54, 0.73, 0, 1));
+      const sweepX = lerp(180, -480, mapRange(p, 0.54, 0.73, 0, 1));
       arsenalTrack.style.transform = `translate3d(${sweepX}px, 0, 0)`;
 
-      // ACT 4 (75% -> 92%): 3D TEACHER LIVE COCKPIT
+      // ACT 4
       const a4In = mapRange(p, 0.75, 0.82, 0, 1);
       act4Wrap.style.opacity = a4In;
       const ckRotY = lerp(-26, 0, a4In);
@@ -1370,12 +1322,8 @@
       requestAnimationFrame(mainLoop);
     }
 
-    // =========================================================
-    // 4. AUTO-PLAY CINEMA & NAVIGATION JUMP (Mobile-Safe)
-    // =========================================================
+    // 4. AUTO-PLAY CINEMA & NAVIGATION JUMP
     let autoPlayRaf = null;
-    let autoScrollY = 0;
-
     function stopAutoPlay() {
       if (!appState.autoPlaying) return;
       appState.autoPlaying = false;
@@ -1395,14 +1343,11 @@
 
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       if (window.scrollY >= maxScroll - 20) window.scrollTo(0, 0);
-      autoScrollY = window.scrollY;
 
       function step() {
         if (!appState.autoPlaying) return;
-        const speed = window.innerWidth < 640 ? 4.8 : 4.2;
-        autoScrollY += speed;
-        window.scrollTo(0, Math.round(autoScrollY));
-        if (autoScrollY >= maxScroll - 2) {
+        window.scrollBy(0, 4.2);
+        if (window.scrollY >= maxScroll - 2) {
           stopAutoPlay();
           return;
         }
@@ -1412,10 +1357,7 @@
     }
 
     ['wheel', 'touchstart', 'keydown'].forEach(evt => {
-      window.addEventListener(evt, (e) => {
-        if (e.target && e.target.closest && e.target.closest('#btn-autoplay')) return;
-        stopAutoPlay();
-      }, { passive: true });
+      window.addEventListener(evt, stopAutoPlay, { passive: true });
     });
 
     function jumpToProgress(targetP, e) {
@@ -1425,9 +1367,7 @@
       window.scrollTo({ top: track.offsetTop + scrollable * targetP, behavior: 'smooth' });
     }
 
-    // =========================================================
     // 5. ACT 5 INTERACTIVE NFC PURGE SANDBOX
-    // =========================================================
     let sbPurged = false;
     const sbDrop = document.getElementById('sb-dropzone');
     sbDrop.addEventListener('dragover', (e) => e.preventDefault());
@@ -1488,15 +1428,13 @@
       pill.className = 'font-mono text-[9px] px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 font-bold';
       pill.textContent = 'OVERLOAD';
       main.innerHTML = '<div class="font-display text-2xl font-extrabold text-rose-400">99+</div><div class="font-mono text-[9px] text-rose-200 mt-1">NOISE DETECTED</div>';
-      foot.textContent = 'TAP OR DROP NFC CARD';
+      foot.textContent = 'DROP NFC CARD HERE';
       status.textContent = 'STATUS: DISTRACTION OVERLOAD DETECTED';
       status.className = 'font-mono text-xs text-rose-400';
       sbPurged = false;
     }
 
-    // =========================================================
     // 6. MODALS & TOAST
-    // =========================================================
     function openModal(id) {
       document.getElementById('modal-deploy').classList.add('hidden');
       document.getElementById('modal-download').classList.add('hidden');
@@ -1530,30 +1468,14 @@
       showToast(msg);
     }
 
-    // Immediate Boot (no waiting for slow fonts/CDNs on mobile)
-    function bootVyra() {
-      if (window.__vyraBooted) return;
-      window.__vyraBooted = true;
+    // Boot
+    window.onload = function () {
       if (window.gsap && window.ScrollTrigger) {
         gsap.registerPlugin(ScrollTrigger);
       }
-      resizeCanvas();
       requestAnimationFrame(drawCanvas);
       requestAnimationFrame(mainLoop);
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', bootVyra);
-    } else {
-      bootVyra();
-    }
-
-    window.addEventListener('load', () => {
-      if (window.gsap && window.ScrollTrigger) {
-        gsap.registerPlugin(ScrollTrigger);
-      }
-      resizeCanvas();
-    });
+    };
   </script>
 </body>
 </html>
