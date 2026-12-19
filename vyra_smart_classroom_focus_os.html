@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VYRA — Smart Classroom Focus OS</title>
+
+  <!-- Google Fonts: Syne (Kinetic Display), Space Grotesk (UI), Inter (Body), JetBrains Mono (HUD) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Syne', 'Space Grotesk', 'sans-serif'],
+            sans: ['Space Grotesk', 'Inter', 'sans-serif'],
+            body: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            vyra: {
+              bg: '#070A1A',
+              navy: '#0C234B',
+              indigo: '#121636',
+              cyan: '#22D3EE',
+              cyanDeep: '#06B6D4',
+              cobalt: '#2563EB',
+              crimson: '#FF1E42',
+              magenta: '#FF0055',
+              amber: '#FF9500',
+              gold: '#F5A623',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- GSAP 3 + ScrollTrigger CDN (with native fallback in JS if offline) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+
+  <style>
+    :root {
+      --bg-deep: #070A1A;
+      --bg-indigo: #121636;
+      --cyan: #22D3EE;
+      --cobalt: #2563EB;
+      --crimson: #FF1E42;
+      --magenta: #FF0055;
+      --amber: #FF9500;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-deep);
+      color: #F8FAFC;
+      font-family: 'Space Grotesk', 'Inter', sans-serif;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Full-Screen Reactive Canvas Backdrop */
+    #vyra-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Glass & HUD Panels */
+    .glass-nav {
+      background: rgba(7, 10, 26, 0.72);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(34, 211, 238, 0.14);
+    }
+
+    .hud-panel {
+      background: rgba(12, 18, 42, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(34, 211, 238, 0.22);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .danger-panel {
+      background: rgba(35, 6, 16, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 30, 66, 0.55);
+      box-shadow: 0 0 28px rgba(255, 30, 66, 0.28), inset 0 0 14px rgba(255, 0, 85, 0.16);
+    }
+
+    /* Kinetic Glows */
+    .cyan-btn {
+      background: linear-gradient(135deg, #22D3EE 0%, #2563EB 100%);
+      box-shadow: 0 0 26px rgba(34, 211, 238, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .cyan-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 40px rgba(34, 211, 238, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    }
+
+    .text-glow-cyan { text-shadow: 0 0 28px rgba(34, 211, 238, 0.55); }
+    .text-glow-red { text-shadow: 0 0 28px rgba(255, 30, 66, 0.7); }
+
+    /* Glitch & Chromatic Aberration Animations */
+    @keyframes glitchJitter {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-2px, 1px); }
+      40% { transform: translate(2px, -1px); }
+      60% { transform: translate(-1px, -2px); }
+      80% { transform: translate(2px, 2px); }
+    }
+    .glitch-active {
+      animation: glitchJitter 0.18s steps(2) infinite;
+    }
+
+    @keyframes scanlineMove {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(100%); }
+    }
+    .scanlines::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(255, 30, 66, 0.08) 0px,
+        rgba(255, 30, 66, 0.08) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      pointer-events: none;
+    }
+
+    /* ========================================================= */
+    /* 3D EXPLODED SMARTPHONE HARDWARE STACK                     */
+    /* ========================================================= */
+    .phone-scene {
+      perspective: 1400px;
+      transform-style: preserve-3d;
+    }
+
+    .phone-rig {
+      position: relative;
+      width: 268px;
+      height: 536px;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    @media (max-width: 640px) {
+      .phone-rig {
+        width: 210px;
+        height: 420px;
+      }
+    }
+
+    .hw-layer {
+      position: absolute;
+      inset: 0;
+      border-radius: 40px;
+      transform-style: preserve-3d;
+      backface-visibility: visible;
+      will-change: transform, opacity;
+    }
+
+    @media (max-width: 640px) {
+      .hw-layer { border-radius: 32px; }
+    }
+
+    /* Layer 1: Back Titanium Chassis */
+    .layer-chassis {
+      background: linear-gradient(145deg, #1E293B 0%, #090E1F 50%, #111827 100%);
+      border: 2px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.75), inset 0 0 24px rgba(34, 211, 238, 0.12);
+    }
+
+    /* Layer 2: Internal PCB Motherboard */
+    .layer-pcb {
+      inset: 10px;
+      border-radius: 30px;
+      background: linear-gradient(160deg, #061A2B 0%, #040D1A 100%);
+      border: 1.5px solid rgba(34, 211, 238, 0.45);
+      box-shadow: inset 0 0 25px rgba(6, 182, 212, 0.25);
+      overflow: hidden;
+    }
+
+    /* Layer 3: THE DISTRACTION CORE (Corrupted Red Microchip) */
+    .layer-distraction-core {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 148px;
+      height: 148px;
+      margin-left: -74px;
+      margin-top: -74px;
+      border-radius: 18px;
+      background: radial-gradient(circle at 50% 50%, #3B0412 0%, #140208 75%);
+      border: 2px solid #FF1E42;
+      box-shadow:
+        0 0 35px rgba(255, 30, 66, 0.85),
+        0 0 70px rgba(255, 0, 85, 0.45),
+        inset 0 0 24px rgba(255, 30, 66, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      will-change: transform, opacity;
+      z-index: 15;
+    }
+
+    @media (max-width: 640px) {
+      .layer-distraction-core {
+        width: 118px;
+        height: 118px;
+        margin-left: -59px;
+        margin-top: -59px;
+      }
+    }
+
+    /* Layer 4: OLED Display Matrix */
+    .layer-oled {
+      inset: 8px;
+      border-radius: 32px;
+      background: #060916;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    /* Layer 5: Front Glass Bezel */
+    .layer-glass {
+      border-radius: 40px;
+      border: 3px solid rgba(226, 232, 240, 0.28);
+      background: linear-gradient(135deg, rgba(255,255,255,0.14) 0%, transparent 35%, transparent 65%, rgba(34,211,238,0.08) 100%);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+      pointer-events: none;
+    }
+
+    @media (max-width: 640px) {
+      .layer-glass { border-radius: 32px; }
+    }
+
+    /* ========================================================= */
+    /* VYRA NFC CARD (Holographic Matte Black & Cyan)            */
+    /* ========================================================= */
+    .vyra-nfc-card {
+      width: 228px;
+      height: 142px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #0D1530 0%, #050814 55%, #0F2046 100%);
+      border: 1.5px solid rgba(34, 211, 238, 0.55);
+      box-shadow:
+        0 28px 60px rgba(0, 0, 0, 0.8),
+        0 0 36px rgba(34, 211, 238, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      position: relative;
+      overflow: hidden;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+    }
+
+    @media (max-width: 640px) {
+      .vyra-nfc-card {
+        width: 180px;
+        height: 112px;
+        border-radius: 14px;
+      }
+    }
+
+    .vyra-nfc-card::before {
+      content: '';
+      position: absolute;
+      inset: -60%;
+      background: linear-gradient(
+        118deg,
+        transparent 38%,
+        rgba(34, 211, 238, 0.18) 46%,
+        rgba(255, 255, 255, 0.25) 50%,
+        rgba(37, 99, 235, 0.18) 54%,
+        transparent 62%
+      );
+      pointer-events: none;
+    }
+
+    /* Danger Alert Shards */
+    .alert-shard {
+      position: absolute;
+      will-change: transform, opacity, filter;
+      pointer-events: none;
+    }
+
+    /* Pinned Cinema Master Track */
+    #cinema-track {
+      position: relative;
+      height: 820vh;
+      z-index: 10;
+    }
+
+    #cinema-stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Vertical HUD Rail */
+    .hud-rail-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.35);
+      transition: all 0.25s ease;
+    }
+    .hud-rail-dot.active-red {
+      background: #FF1E42;
+      box-shadow: 0 0 12px #FF1E42;
+      transform: scale(1.4);
+    }
+    .hud-rail-dot.active-cyan {
+      background: #22D3EE;
+      box-shadow: 0 0 12px #22D3EE;
+      transform: scale(1.4);
+    }
+
+    /* Cockpit Student Seat */
+    .student-node {
+      transition: all 0.3s ease;
+    }
+    .student-node.focused {
+      background: rgba(34, 211, 238, 0.12);
+      border-color: rgba(34, 211, 238, 0.5);
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.16);
+    }
+    .student-node.hand-up {
+      background: rgba(245, 166, 35, 0.15);
+      border-color: rgba(245, 166, 35, 0.7);
+      box-shadow: 0 0 22px rgba(245, 166, 35, 0.28);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 7px; }
+    ::-webkit-scrollbar-track { background: #070A1A; }
+    ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #22D3EE; }
+  </style>
+</head>
+<body class="bg-vyra-bg text-slate-100 selection:bg-cyan-400/30 selection:text-cyan-200">
+
+  <!-- FULL-SCREEN REACTIVE PCB / CYBER-GRID / SHOCKWAVE CANVAS -->
+  <canvas id="vyra-canvas"></canvas>
+
+  <!-- ========================================================= -->
+  <!-- FIXED TOP GLASS NAVBAR                                    -->
+  <!-- ========================================================= -->
+  <header class="fixed top-0 inset-x-0 z-50 glass-nav">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
+      <!-- Brand Logo + Wordmark -->
+      <a href="#cinema-track" onclick="jumpToProgress(0, event)" class="flex items-center gap-3 group">
+        <div class="w-10 h-10 rounded-xl shadow-lg shadow-cyan-500/25 transition-transform duration-300 group-hover:scale-105">
+          <!-- Exact VYRA SVG Logo -->
+          <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+            <rect width="64" height="64" rx="16" fill="#FFFFFF"/>
+            <!-- Dark Navy Graduation Cap -->
+            <path d="M32 11L11 20.5L32 30L53 20.5L32 11Z" fill="#0C234B"/>
+            <path d="M19.5 25V31.5C19.5 34 25.1 36.2 32 36.2C38.9 36.2 44.5 34 44.5 31.5V25L32 30.8L19.5 25Z" fill="#132F63"/>
+            <!-- Gold Tassel (#F5A623) -->
+            <path d="M47.5 23V32.2" stroke="#F5A623" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="47.5" cy="33.8" r="2.4" fill="#F5A623"/>
+            <!-- Open Book Left Page (Deep Navy #0C234B) -->
+            <path d="M13.5 34.8C19.4 34.8 25.8 36.5 30.8 40.2V53C25.8 49.6 19.4 48 13.5 48V34.8Z" fill="#0C234B"/>
+            <path d="M17 39.5C20.8 39.8 24.4 40.8 27.4 42.5" stroke="#22D3EE" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+            <path d="M17 43.5C20.8 43.8 24.4 44.8 27.4 46.5" stroke="#22D3EE" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+            <!-- Open Book Right Page (Glowing Cyan Circuit Traces) -->
+            <path d="M33.2 40.2C38.2 36.5 44.6 34.8 50.5 34.8V48C44.6 48 38.2 49.6 33.2 53V40.2Z" fill="#E0F7FA"/>
+            <path d="M34.5 49.8V42.8L40.5 38.8H46" stroke="#06B6D4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M38.5 48.5V44.4L43.5 42.4H48" stroke="#22D3EE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M42.8 47.8L46.8 46.2" stroke="#2563EB" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="46.8" cy="38.8" r="2.3" fill="#06B6D4"/>
+            <circle cx="48.5" cy="42.4" r="2.3" fill="#22D3EE"/>
+            <circle cx="47.4" cy="46.2" r="2" fill="#2563EB"/>
+          </svg>
+        </div>
+        <div class="flex flex-col leading-none">
+          <span class="font-display font-extrabold text-xl tracking-wider text-white">VYRA</span>
+          <span class="font-mono text-[9px] tracking-[0.22em] text-cyan-400">FOCUS OS</span>
+        </div>
+      </a>
+
+      <!-- Act Jump Navigation -->
+      <nav class="hidden lg:flex items-center gap-6 font-mono text-xs uppercase tracking-widest text-slate-300">
+        <a href="#cinema-track" onclick="jumpToProgress(0.05, event)" class="hover:text-rose-400 transition-colors">01 Overload</a>
+        <a href="#cinema-track" onclick="jumpToProgress(0.36, event)" class="hover:text-cyan-300 transition-colors">02 The Purge</a>
+        <a href="#cinema-track" onclick="jumpToProgress(0.62, event)" class="hover:text-cyan-300 transition-colors">03 Arsenal</a>
+        <a href="#cinema-track" onclick="jumpToProgress(0.84, event)" class="hover:text-cyan-300 transition-colors">04 Cockpit</a>
+        <a href="#act-5-sandbox" class="hover:text-cyan-300 transition-colors">05 Try Tap</a>
+      </nav>
+
+      <!-- Auto-Play Cinema Button -->
+      <button id="btn-autoplay" onclick="toggleAutoPlay()" class="cyan-btn text-slate-950 font-mono font-bold text-[11px] sm:text-xs uppercase tracking-wider px-4 sm:px-5 py-2.5 rounded-full flex items-center gap-2 cursor-pointer">
+        <span id="autoplay-icon">▶</span>
+        <span id="autoplay-label">AUTO-PLAY CINEMA</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- VERTICAL CINEMATIC PROGRESS HUD RAIL (Right Edge)         -->
+  <!-- ========================================================= -->
+  <aside class="fixed right-3 sm:right-5 top-1/2 -translate-y-1/2 z-40 hidden sm:flex flex-col items-end gap-3 pointer-events-none">
+    <div class="hud-panel px-2.5 py-2 rounded-xl flex flex-col items-end gap-1">
+      <span id="hud-act-label" class="font-mono text-[10px] font-bold tracking-widest text-rose-400">ACT 01 // THE HIJACK</span>
+      <span id="hud-pct-label" class="font-mono text-xs font-bold text-white">00%</span>
+    </div>
+    <div class="flex flex-col items-center gap-2.5 pr-2">
+      <div id="rail-dot-1" class="hud-rail-dot active-red"></div>
+      <div id="rail-dot-2" class="hud-rail-dot"></div>
+      <div id="rail-dot-3" class="hud-rail-dot"></div>
+      <div id="rail-dot-4" class="hud-rail-dot"></div>
+      <div id="rail-dot-5" class="hud-rail-dot"></div>
+    </div>
+  </aside>
+
+  <!-- ========================================================= -->
+  <!-- CONTINUOUS PINNED CINEMATIC STAGE (ACTS 1 TO 4)           -->
+  <!-- ========================================================= -->
+  <section id="cinema-track">
+    <div id="cinema-stage">
+
+      <!-- ===================================================== -->
+      <!-- ACT 1 COPY OVERLAY (Left Side Kinetic Typography)     -->
+      <!-- ===================================================== -->
+      <div id="act1-copy" class="absolute left-5 sm:left-10 lg:left-16 top-24 sm:top-1/2 sm:-translate-y-1/2 max-w-lg z-30 pointer-events-none">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full danger-panel font-mono text-[10px] sm:text-xs font-bold tracking-widest text-rose-300 mb-4">
+          <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+          <span>ALERT // ATTENTION HIJACKED</span>
+        </div>
+        <h1 class="font-display font-extrabold text-4xl sm:text-6xl lg:text-7xl leading-[0.98] tracking-tight text-white uppercase">
+          YOUR FOCUS IS
+          <span class="block text-transparent bg-clip-text bg-gradient-to-r from-[#FF1E42] via-[#FF0055] to-[#FF9500] text-glow-red mt-1">
+            UNDER ATTACK
+          </span>
+        </h1>
+        <p class="mt-4 text-sm sm:text-base text-slate-300/90 max-w-md font-body leading-relaxed">
+          Relentless pings, infinite doomscroll loops, and dopamine traps hijack student attention every 47 seconds.
+        </p>
+        <div class="mt-5 flex flex-wrap gap-2 font-mono text-[10px] sm:text-xs">
+          <span class="danger-panel px-3 py-1.5 rounded-lg text-rose-300">DOPAMINE SPIKE +340%</span>
+          <span class="danger-panel px-3 py-1.5 rounded-lg text-amber-300">TIME LOST: 02:47:19</span>
+        </div>
+      </div>
+
+      <!-- ===================================================== -->
+      <!-- ACT 2 COPY OVERLAY (Top Center Cinematic Callout)     -->
+      <!-- ===================================================== -->
+      <div id="act2-copy" class="absolute top-20 sm:top-24 inset-x-0 text-center px-4 z-30 opacity-0 pointer-events-none">
+        <span class="inline-block px-3.5 py-1 rounded-full hud-panel font-mono text-[10px] sm:text-xs font-bold tracking-[0.22em] text-cyan-300 mb-2">
+          ACT 02 // HARDWARE-LEVEL NFC PURGE
+        </span>
+        <h2 id="act2-headline" class="font-display font-extrabold text-2xl sm:text-4xl lg:text-5xl text-white uppercase tracking-tight">
+          EJECT THE <span class="text-cyan-400 text-glow-cyan">DISTRACTION CORE</span>
+        </h2>
+        <p id="act2-sub" class="font-mono text-xs text-slate-300 mt-1.5">
+          ONE VYRA NFC TAP ISOLATES NOISE & LOCKS THE DEVICE INTO PURE FOCUS
+        </p>
+      </div>
+
+      <!-- ===================================================== -->
+      <!-- CENTERPIECE 3D EXPLODED PHONE RIG + NFC CARD + SHARDS -->
+      <!-- ===================================================== -->
+      <div id="hero-3d-wrapper" class="phone-scene relative flex items-center justify-center z-20">
+
+        <!-- Angry Pulsing Red Danger Rings (Act 1) -->
+        <div id="danger-ring-1" class="absolute w-[340px] h-[340px] sm:w-[460px] sm:h-[460px] rounded-full border-2 border-rose-500/60 shadow-[0_0_50px_rgba(255,30,66,0.45)] pointer-events-none"></div>
+        <div id="danger-ring-2" class="absolute w-[420px] h-[420px] sm:w-[560px] sm:h-[560px] rounded-full border border-dashed border-amber-500/45 pointer-events-none"></div>
+
+        <!-- Cyan NFC Shockwave Ring (Act 2) -->
+        <div id="nfc-shockwave" class="absolute w-44 h-44 rounded-full border-4 border-cyan-300 shadow-[0_0_80px_rgba(34,211,238,0.95),inset_0_0_40px_rgba(34,211,238,0.6)] opacity-0 pointer-events-none"></div>
+
+        <!-- 6 Menacing Red/Magenta Distraction Alert Shards Orbiting Phone -->
+        <div id="shard-1" class="alert-shard -top-10 -right-24 sm:-right-40 danger-panel px-3.5 py-2 rounded-xl font-mono text-[11px] font-bold text-rose-300">
+          ⚠ DOPAMINE SPIKE +340%
+        </div>
+        <div id="shard-2" class="alert-shard top-16 -left-24 sm:-left-44 danger-panel px-3.5 py-2 rounded-xl font-mono text-[11px] font-bold text-amber-300">
+          🔴 99+ UNREAD PINGS
+        </div>
+        <div id="shard-3" class="alert-shard bottom-24 -right-20 sm:-right-44 danger-panel px-3.5 py-2 rounded-xl font-mono text-[11px] font-bold text-rose-200">
+          ⚡ DOOMSCROLL LOOP ACTIVE
+        </div>
+        <div id="shard-4" class="alert-shard -bottom-6 -left-16 sm:-left-36 danger-panel px-3.5 py-2 rounded-xl font-mono text-[11px] font-bold text-fuchsia-300">
+          ✕ ATTENTION HIJACKED
+        </div>
+        <div id="shard-5" class="alert-shard top-1/2 -right-28 sm:-right-52 danger-panel px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold text-red-400">
+          [ERR_FOCUS_0x00]
+        </div>
+        <div id="shard-6" class="alert-shard -top-14 left-4 danger-panel px-3 py-1.5 rounded-lg font-mono text-[10px] font-bold text-amber-400">
+          TIME LOST 02:47:19
+        </div>
+
+        <!-- 5-LAYER 3D EXPLODED SMARTPHONE RIG -->
+        <div id="phone-rig" class="phone-rig">
+
+          <!-- LAYER 1: BACK TITANIUM CHASSIS (with glowing NFC Coil Ring) -->
+          <div id="hw-chassis" class="hw-layer layer-chassis flex flex-col items-center justify-center">
+            <div class="w-28 h-28 rounded-full border-2 border-cyan-400/50 shadow-[0_0_30px_rgba(34,211,238,0.35)] flex items-center justify-center">
+              <div class="w-20 h-20 rounded-full border border-dashed border-cyan-300/60 flex items-center justify-center font-mono text-[9px] text-cyan-300 tracking-widest">
+                NFC COIL
+              </div>
+            </div>
+            <span class="mt-4 font-mono text-[9px] tracking-[0.25em] text-slate-400">TITANIUM CHASSIS</span>
+          </div>
+
+          <!-- LAYER 2: INTERNAL MOTHERBOARD / PCB CIRCUIT LAYER -->
+          <div id="hw-pcb" class="hw-layer layer-pcb p-4 flex flex-col justify-between">
+            <svg viewBox="0 0 220 460" class="w-full h-full opacity-90" fill="none">
+              <path d="M20 40 H90 L110 60 V140 H180" stroke="#22D3EE" stroke-width="1.5" opacity="0.7"/>
+              <path d="M200 80 H140 L120 100 V220 H40" stroke="#06B6D4" stroke-width="1.5" opacity="0.6"/>
+              <path d="M30 300 H110 L130 320 V410 H190" stroke="#22D3EE" stroke-width="1.5" opacity="0.7"/>
+              <path d="M190 260 H130 L100 290 V380 H35" stroke="#2563EB" stroke-width="2" opacity="0.8"/>
+              <rect x="75" y="175" width="70" height="70" rx="8" fill="#0B2239" stroke="#22D3EE" stroke-width="1.5"/>
+              <text x="110" y="214" text-anchor="middle" fill="#22D3EE" font-family="JetBrains Mono" font-size="9">VYRA SOC</text>
+              <circle cx="20" cy="40" r="3" fill="#22D3EE"/>
+              <circle cx="180" cy="140" r="3" fill="#22D3EE"/>
+              <circle cx="40" cy="220" r="3" fill="#06B6D4"/>
+              <circle cx="190" cy="410" r="3" fill="#22D3EE"/>
+            </svg>
+          </div>
+
+          <!-- LAYER 3: THE DISTRACTION CORE (Menacing Corrupted Red Microchip) -->
+          <div id="hw-distraction-core" class="layer-distraction-core">
+            <div class="absolute -inset-2 rounded-2xl border border-dashed border-rose-500/70 animate-spin" style="animation-duration: 6s;"></div>
+            <svg class="w-9 h-9 text-rose-500 mb-1 drop-shadow-[0_0_12px_rgba(255,30,66,0.9)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+            <span class="font-mono text-[9px] font-bold tracking-wider text-rose-200 text-center leading-tight px-2">
+              DISTRACTION_ENGINE
+            </span>
+            <span class="font-mono text-[8px] text-amber-400 tracking-widest mt-0.5">// NOISE CORE</span>
+          </div>
+
+          <!-- LAYER 4: OLED DISPLAY MATRIX (Crossfades Chaos -> Focus Mode) -->
+          <div id="hw-oled" class="hw-layer layer-oled">
+            <!-- Dynamic Island -->
+            <div class="absolute top-2.5 left-1/2 -translate-x-1/2 w-20 h-5 bg-black rounded-full z-30 border border-white/10"></div>
+
+            <!-- SCREEN A: DANGEROUS DISTRACTION OVERLOAD -->
+            <div id="screen-overload" class="absolute inset-0 pt-10 px-3.5 pb-4 bg-gradient-to-b from-[#2A0410] via-[#12030A] to-[#080207] scanlines flex flex-col justify-between">
+              <div class="text-center glitch-active">
+                <div class="font-mono text-[10px] font-bold text-rose-400 tracking-widest">CRITICAL OVERLOAD</div>
+                <div class="font-display text-3xl font-extrabold text-white text-glow-red">99+ ALERTS</div>
+              </div>
+              <div class="space-y-2 my-auto">
+                <div class="bg-rose-950/75 border border-rose-500/60 rounded-xl p-2 flex items-center justify-between">
+                  <span class="font-mono text-[10px] text-rose-200 font-bold">DOOMSCROLL_FEED</span>
+                  <span class="font-mono text-[9px] bg-rose-600 text-white px-1.5 py-0.5 rounded">LIVE</span>
+                </div>
+                <div class="bg-amber-950/70 border border-amber-500/60 rounded-xl p-2 flex items-center justify-between">
+                  <span class="font-mono text-[10px] text-amber-200 font-bold">GROUP_CHAT_SPAM</span>
+                  <span class="font-mono text-[9px] bg-amber-600 text-black font-bold px-1.5 py-0.5 rounded">42</span>
+                </div>
+                <div class="bg-fuchsia-950/70 border border-fuchsia-500/60 rounded-xl p-2 flex items-center justify-between">
+                  <span class="font-mono text-[10px] text-fuchsia-200 font-bold">DOPAMINE_TRAP</span>
+                  <span class="font-mono text-[9px] text-fuchsia-300">+340%</span>
+                </div>
+              </div>
+              <div class="font-mono text-[9px] text-center text-rose-400 border-t border-rose-500/30 pt-2">
+                FOCUS INTEGRITY: 12% // FAILING
+              </div>
+            </div>
+
+            <!-- SCREEN B: PRISTINE VYRA FOCUS MODE -->
+            <div id="screen-focus" class="absolute inset-0 pt-10 px-4 pb-4 bg-gradient-to-b from-[#07132B] via-[#060C1F] to-[#040714] flex flex-col items-center justify-between opacity-0">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 font-mono text-[9px] font-bold text-cyan-300">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>FOCUS LOCKED • NFC VERIFIED</span>
+              </div>
+
+              <!-- Circular 45:00 Timer -->
+              <div class="relative w-36 h-36 sm:w-40 sm:h-40 flex items-center justify-center my-auto">
+                <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="52" stroke="rgba(34,211,238,0.14)" stroke-width="6" fill="none"/>
+                  <circle cx="60" cy="60" r="52" stroke="url(#focusRingGrad)" stroke-width="6" stroke-linecap="round" fill="none" stroke-dasharray="326" stroke-dashoffset="65"/>
+                  <defs>
+                    <linearGradient id="focusRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#22D3EE"/>
+                      <stop offset="100%" stop-color="#2563EB"/>
+                    </linearGradient>
+                  </defs>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span class="font-mono text-3xl sm:text-4xl font-bold text-white text-glow-cyan">45:00</span>
+                  <span class="font-mono text-[9px] tracking-[0.2em] text-cyan-300 mt-0.5">ZERO NOISE</span>
+                </div>
+              </div>
+
+              <div class="w-full bg-cyan-950/45 border border-cyan-400/25 rounded-xl p-2.5 text-center">
+                <div class="font-mono text-[10px] font-bold text-white">VYRA FOCUS OS ACTIVE</div>
+                <div class="font-mono text-[9px] text-cyan-300/80 mt-0.5">STUDY ARSENAL UNLOCKED</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LAYER 5: FRONT GLASS BEZEL -->
+          <div id="hw-glass" class="hw-layer layer-glass"></div>
+        </div>
+
+        <!-- VYRA NFC CARD (Sweeps in across phone in Act 2) -->
+        <div id="hero-nfc-card" class="vyra-nfc-card absolute z-40 p-4 flex flex-col justify-between opacity-0 pointer-events-none">
+          <div class="flex items-start justify-between">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg overflow-hidden shadow">
+                <svg viewBox="0 0 64 64" fill="none" class="w-full h-full">
+                  <rect width="64" height="64" rx="14" fill="#FFFFFF"/>
+                  <path d="M32 11L11 20.5L32 30L53 20.5L32 11Z" fill="#0C234B"/>
+                  <path d="M19.5 25V31.5C19.5 34 25.1 36.2 32 36.2C38.9 36.2 44.5 34 44.5 31.5V25L32 30.8L19.5 25Z" fill="#132F63"/>
+                  <path d="M47.5 23V32.2" stroke="#F5A623" stroke-width="2.4" stroke-linecap="round"/>
+                  <circle cx="47.5" cy="33.8" r="2.4" fill="#F5A623"/>
+                  <path d="M13.5 34.8C19.4 34.8 25.8 36.5 30.8 40.2V53C25.8 49.6 19.4 48 13.5 48V34.8Z" fill="#0C234B"/>
+                  <path d="M33.2 40.2C38.2 36.5 44.6 34.8 50.5 34.8V48C44.6 48 38.2 49.6 33.2 53V40.2Z" fill="#E0F7FA"/>
+                  <path d="M34.5 49.8V42.8L40.5 38.8H46" stroke="#06B6D4" stroke-width="2.2" stroke-linecap="round"/>
+                  <path d="M38.5 48.5V44.4L43.5 42.4H48" stroke="#22D3EE" stroke-width="2.2" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <!-- Gold EMV Chip -->
+              <div class="w-7 h-5 rounded bg-gradient-to-br from-amber-300 via-yellow-500 to-amber-700 border border-amber-200/60"></div>
+            </div>
+            <!-- NFC Waves -->
+            <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" d="M8.5 14.5A3.5 3.5 0 0 0 8.5 9.5"/>
+              <path stroke-linecap="round" d="M12 17a7 7 0 0 0 0-10"/>
+              <path stroke-linecap="round" d="M15.5 19.5a10.5 10.5 0 0 0 0-15"/>
+            </svg>
+          </div>
+          <div>
+            <div class="font-display font-extrabold text-base tracking-wider text-white">VYRA</div>
+            <div class="font-mono text-[9px] tracking-[0.2em] text-cyan-300">SMART CLASSROOM NFC KEY</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================================== -->
+      <!-- ACT 3 OVERLAY: HORIZONTAL STUDENT ARSENAL SWEEP       -->
+      <!-- ===================================================== -->
+      <div id="act3-arsenal" class="absolute inset-0 z-20 pointer-events-none opacity-0 flex items-center">
+        <!-- Animated SVG Laser Connector Lines (Desktop) -->
+        <svg id="arsenal-lasers" class="hidden lg:block absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1440 900" preserveAspectRatio="none">
+          <path d="M360 450 L620 260" stroke="url(#laserGrad)" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.65"/>
+          <path d="M360 450 L620 450" stroke="url(#laserGrad)" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.65"/>
+          <path d="M360 450 L620 640" stroke="url(#laserGrad)" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.65"/>
+          <defs>
+            <linearGradient id="laserGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.9"/>
+              <stop offset="100%" stop-color="#2563EB" stop-opacity="0.2"/>
+            </linearGradient>
+          </defs>
+        </svg>
+
+        <!-- Right-Side Horizontal Sweeping HUD Modules -->
+        <div class="w-full lg:w-[62%] ml-auto px-5 sm:px-10 lg:pr-20">
+          <div class="mb-6">
+            <span class="font-mono text-xs font-bold tracking-[0.25em] text-cyan-400">ACT 03 // THE STUDENT ARSENAL</span>
+            <h2 class="font-display font-extrabold text-3xl sm:text-5xl text-white uppercase mt-1">
+              ALL TOOLS. <span class="text-cyan-400 text-glow-cyan">ZERO NOISE.</span>
+            </h2>
+          </div>
+
+          <!-- Horizontal Sweeping Track -->
+          <div id="arsenal-track" class="flex gap-5 will-change-transform">
+            <!-- Module 1 -->
+            <div class="hud-panel rounded-2xl p-5 min-w-[260px] sm:min-w-[300px] border-t-2 border-t-cyan-400">
+              <div class="font-mono text-[10px] text-cyan-300 mb-2">MODULE 01 // LOCK</div>
+              <h3 class="font-display font-bold text-lg text-white">Zero-Distraction Timer</h3>
+              <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">Hardware-level NFC & QR session lock seals off social media and pings until class ends.</p>
+              <div class="mt-4 font-mono text-xs text-cyan-300 bg-cyan-950/60 px-3 py-2 rounded-lg border border-cyan-500/20">
+                NFC_LOCK: ACTIVE // 45:00
+              </div>
+            </div>
+
+            <!-- Module 2 -->
+            <div class="hud-panel rounded-2xl p-5 min-w-[260px] sm:min-w-[300px] border-t-2 border-t-blue-400">
+              <div class="font-mono text-[10px] text-blue-300 mb-2">MODULE 02 // COMPUTE</div>
+              <h3 class="font-display font-bold text-lg text-white">Scientific Calculator</h3>
+              <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">Built-in, exam-ready scientific engine available offline without ever leaving Focus Mode.</p>
+              <div class="mt-4 font-mono text-xs text-blue-200 bg-slate-950/80 px-3 py-2 rounded-lg border border-blue-500/25">
+                sin(30°) + √144 = <span class="text-cyan-300 font-bold">12.5</span>
+              </div>
+            </div>
+
+            <!-- Module 3 -->
+            <div class="hud-panel rounded-2xl p-5 min-w-[260px] sm:min-w-[300px] border-t-2 border-t-cyan-300">
+              <div class="font-mono text-[10px] text-cyan-200 mb-2">MODULE 03 // STUDY</div>
+              <h3 class="font-display font-bold text-lg text-white">Smart PDF Reader & Notes</h3>
+              <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">Annotate lecture slides, formulas, and classroom handouts in crisp dark mode.</p>
+              <div class="mt-4 font-mono text-xs text-cyan-200 bg-slate-950/80 px-3 py-2 rounded-lg border border-cyan-500/25">
+                PHYSICS_CH01.PDF // V = I × R
+              </div>
+            </div>
+
+            <!-- Module 4 -->
+            <div class="hud-panel rounded-2xl p-5 min-w-[260px] sm:min-w-[300px] border-t-2 border-t-emerald-400">
+              <div class="font-mono text-[10px] text-emerald-300 mb-2">MODULE 04 // SYNC</div>
+              <h3 class="font-display font-bold text-lg text-white">Offline-First Engine</h3>
+              <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">Zero lag in dead zones. Local-first architecture syncs instantaneously via Supabase once online.</p>
+              <div class="mt-4 font-mono text-xs text-emerald-300 bg-emerald-950/50 px-3 py-2 rounded-lg border border-emerald-500/25">
+                ✓ LOCAL CACHE // SUPABASE SYNC
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================================== -->
+      <!-- ACT 4 OVERLAY: 3D TEACHER LIVE COCKPIT                -->
+      <!-- ===================================================== -->
+      <div id="act4-cockpit-wrap" class="absolute inset-0 z-25 pointer-events-none opacity-0 flex items-center justify-center px-4 sm:px-8 lg:px-16" style="perspective: 1400px;">
+        <div id="cockpit-board" class="hud-panel rounded-3xl w-full max-w-5xl p-5 sm:p-7 border border-cyan-400/35 will-change-transform">
+          <!-- Cockpit Header -->
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4 mb-5">
+            <div>
+              <div class="font-mono text-[10px] tracking-[0.25em] text-cyan-400">ACT 04 // TEACHER LIVE COCKPIT</div>
+              <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-white uppercase">CLASSROOM COMMAND CENTER</h2>
+            </div>
+            <div class="flex items-center gap-4 font-mono">
+              <div class="bg-slate-950/80 px-3.5 py-2 rounded-xl border border-cyan-500/25">
+                <div class="text-[9px] text-slate-400">ATTENDANCE</div>
+                <div class="text-base sm:text-lg font-bold text-cyan-300"><span id="ck-att">0</span> / 40 PRESENT</div>
+              </div>
+              <div class="bg-slate-950/80 px-3.5 py-2 rounded-xl border border-emerald-500/25">
+                <div class="text-[9px] text-slate-400">FOCUS SCORE</div>
+                <div class="text-base sm:text-lg font-bold text-emerald-400"><span id="ck-focus">0</span>%</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Focus Score Progress Bar -->
+          <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden mb-5">
+            <div id="ck-focus-bar" class="h-full w-0 bg-gradient-to-r from-cyan-400 via-blue-500 to-emerald-400 rounded-full"></div>
+          </div>
+
+          <!-- Grid: 12 Live Student Nodes + Live Engagement Waveform -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div id="ck-students" class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+              <!-- Populated by JS -->
+            </div>
+
+            <div class="lg:col-span-4 bg-slate-950/75 rounded-2xl p-4 border border-white/10 flex flex-col justify-between">
+              <div class="flex items-center justify-between font-mono text-[10px] text-cyan-300 mb-2">
+                <span>LIVE ENGAGEMENT WAVE</span>
+                <span class="text-emerald-400">● LIVE</span>
+              </div>
+              <svg viewBox="0 0 260 110" class="w-full h-28" fill="none">
+                <path d="M0 95 H260" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+                <path d="M0 55 H260" stroke="rgba(255,255,255,0.06)" stroke-width="1" stroke-dasharray="4 4"/>
+                <path id="ck-wave-path" d="M0 90 Q25 85 45 72 T90 60 T135 42 T180 35 T225 22 T260 18" stroke="#22D3EE" stroke-width="3" stroke-linecap="round" stroke-dasharray="320" stroke-dashoffset="320"/>
+              </svg>
+              <div class="font-mono text-[10px] text-slate-400 flex justify-between pt-2 border-t border-white/10">
+                <span>NFC TAPS: 38</span>
+                <span class="text-amber-400">✋ HANDS: 2</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scroll Cue (Bottom Center in Act 1) -->
+      <div id="scroll-cue" class="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1 font-mono text-[10px] tracking-[0.25em] text-slate-400 pointer-events-none">
+        <span>SCROLL TO INITIATE PURGE</span>
+        <span class="text-cyan-400 text-sm animate-bounce">↓</span>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- ACT 5: EXPERIENCE THE TAP — INTERACTIVE SANDBOX & FINALE  -->
+  <!-- ========================================================= -->
+  <section id="act-5-sandbox" class="relative z-20 min-h-screen py-24 px-4 sm:px-6 lg:px-8 flex flex-col justify-center">
+    <div class="max-w-6xl mx-auto w-full">
+
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <span class="inline-block px-3.5 py-1 rounded-full hud-panel font-mono text-xs font-bold tracking-[0.25em] text-cyan-400 mb-3">
+          ACT 05 // EXPERIENCE THE TAP
+        </span>
+        <h2 class="font-display font-extrabold text-3xl sm:text-5xl text-white uppercase">
+          TEST THE <span class="text-cyan-400 text-glow-cyan">NFC PURGE</span> LIVE
+        </h2>
+        <p class="text-sm sm:text-base text-slate-300 mt-3 font-body">
+          Drag or click the VYRA NFC Card onto the phone below—or hit Simulate—to trigger the 3D hardware disassembly and Distraction Core ejection on demand.
+        </p>
+      </div>
+
+      <!-- Interactive Sandbox Stage -->
+      <div class="hud-panel rounded-3xl p-6 sm:p-10 border border-cyan-400/30 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center relative overflow-hidden">
+
+        <!-- Left: Draggable / Clickable VYRA NFC Card + Controls -->
+        <div class="lg:col-span-5 flex flex-col items-center text-center gap-6">
+          <div id="sb-card" draggable="true" onclick="runSandboxPurge()" class="vyra-nfc-card p-4 flex flex-col justify-between text-left cursor-grab active:cursor-grabbing hover:scale-105 transition-transform duration-300 ring-2 ring-cyan-400/50">
+            <div class="flex items-start justify-between">
+              <span class="font-mono text-[9px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-bold">DRAG OR CLICK</span>
+              <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" d="M8.5 14.5A3.5 3.5 0 0 0 8.5 9.5"/>
+                <path stroke-linecap="round" d="M12 17a7 7 0 0 0 0-10"/>
+                <path stroke-linecap="round" d="M15.5 19.5a10.5 10.5 0 0 0 0-15"/>
+              </svg>
+            </div>
+            <div>
+              <div class="font-display font-extrabold text-lg text-white">VYRA</div>
+              <div class="font-mono text-[9px] tracking-[0.2em] text-cyan-300">TAP TO PURGE NOISE</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap justify-center gap-3">
+            <button onclick="runSandboxPurge()" class="cyan-btn text-slate-950 font-mono font-bold text-xs uppercase tracking-wider px-6 py-3 rounded-full cursor-pointer">
+              ⚡ SIMULATE NFC PURGE
+            </button>
+            <button onclick="resetSandbox()" class="hud-panel hover:bg-white/10 text-slate-200 font-mono font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-full cursor-pointer">
+              ↺ RESET
+            </button>
+          </div>
+          <div id="sb-status" class="font-mono text-xs text-rose-400">STATUS: DISTRACTION OVERLOAD DETECTED</div>
+        </div>
+
+        <!-- Right: Interactive 3D Mini Exploded Phone Dropzone -->
+        <div id="sb-dropzone" class="lg:col-span-7 flex items-center justify-center min-h-[380px] relative" style="perspective: 1200px;">
+          <div id="sb-phone-rig" class="relative w-52 h-[370px] transition-transform duration-700" style="transform-style: preserve-3d; transform: rotateY(-18deg) rotateX(8deg);">
+            <!-- Back -->
+            <div id="sb-layer-back" class="absolute inset-0 rounded-[32px] layer-chassis transition-transform duration-700"></div>
+            <!-- Core -->
+            <div id="sb-layer-core" class="layer-distraction-core transition-all duration-700" style="width: 112px; height: 112px; margin-left: -56px; margin-top: -56px;">
+              <span class="font-mono text-[8px] font-bold text-rose-200 text-center">DISTRACTION<br/>CORE</span>
+            </div>
+            <!-- OLED -->
+            <div id="sb-layer-oled" class="absolute inset-2 rounded-[26px] bg-[#1E040C] border border-rose-500/50 p-4 flex flex-col items-center justify-between text-center transition-all duration-700">
+              <span id="sb-pill" class="font-mono text-[9px] px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 font-bold">OVERLOAD</span>
+              <div id="sb-screen-main" class="my-auto">
+                <div class="font-display text-2xl font-extrabold text-rose-400">99+</div>
+                <div class="font-mono text-[9px] text-rose-200 mt-1">NOISE DETECTED</div>
+              </div>
+              <span id="sb-foot" class="font-mono text-[9px] text-slate-400">DROP NFC CARD HERE</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Studio Finale Dual CTAs -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-12">
+        <div class="hud-panel rounded-3xl p-8 flex flex-col justify-between border border-cyan-400/30">
+          <div>
+            <span class="font-mono text-[10px] tracking-[0.25em] text-cyan-400">FOR EDUCATORS & INSTITUTIONS</span>
+            <h3 class="font-display font-extrabold text-2xl sm:text-3xl text-white mt-2">DEPLOY IN YOUR CLASSROOM</h3>
+            <p class="text-sm text-slate-300 mt-2 font-body">
+              Launch the Teacher Live Cockpit with custom VYRA NFC keys and transform classroom engagement from day one.
+            </p>
+          </div>
+          <button onclick="openModal('deploy')" class="mt-6 cyan-btn text-slate-950 font-mono font-bold text-xs uppercase tracking-widest py-4 px-6 rounded-xl w-full cursor-pointer">
+            Deploy in Your Classroom
+          </button>
+        </div>
+
+        <div class="hud-panel rounded-3xl p-8 flex flex-col justify-between border border-blue-500/30">
+          <div>
+            <span class="font-mono text-[10px] tracking-[0.25em] text-blue-400">FOR STUDENTS</span>
+            <h3 class="font-display font-extrabold text-2xl sm:text-3xl text-white mt-2">DOWNLOAD VYRA APP</h3>
+            <p class="text-sm text-slate-300 mt-2 font-body">
+              Get the native Android Focus OS with instant NFC/QR tap-in, offline study arsenal, and zero-noise sessions.
+            </p>
+          </div>
+          <button onclick="openModal('download')" class="mt-6 bg-white/10 hover:bg-white/15 border border-white/20 text-white font-mono font-bold text-xs uppercase tracking-widest py-4 px-6 rounded-xl w-full transition-colors cursor-pointer">
+            Download VYRA App
+          </button>
+        </div>
+      </div>
+
+      <!-- Minimal Brand Footer -->
+      <footer class="mt-16 pt-8 border-t border-white/10 text-center flex flex-col items-center gap-2">
+        <div class="font-display font-extrabold text-xl tracking-widest text-white">VYRA</div>
+        <div class="font-mono text-xs tracking-[0.3em] text-cyan-400">FOCUS • ENGAGE • MASTER</div>
+        <div class="font-mono text-[10px] text-slate-500">SMART CLASSROOM FOCUS OS — © 2026 VYRA</div>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- MODALS & TOAST FEEDBACK                                   -->
+  <!-- ========================================================= -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden items-center justify-center p-4" onclick="closeModals()">
+    <div id="modal-deploy" class="hidden hud-panel rounded-3xl max-w-md w-full p-7 border border-cyan-400/40 relative" onclick="event.stopPropagation()">
+      <button onclick="closeModals()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg cursor-pointer">✕</button>
+      <div class="font-mono text-[10px] tracking-widest text-cyan-400 mb-1">CLASSROOM PILOT</div>
+      <h3 class="font-display font-extrabold text-2xl text-white mb-4">Deploy VYRA</h3>
+      <form onsubmit="handleModalSubmit(event, 'Pilot request confirmed! Our team will reach out shortly.')" class="space-y-3.5">
+        <input type="text" required placeholder="Full Name / Educator" class="w-full bg-slate-950/80 border border-white/15 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"/>
+        <input type="email" required placeholder="Work Email" class="w-full bg-slate-950/80 border border-white/15 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"/>
+        <input type="text" required placeholder="School / Learning Center" class="w-full bg-slate-950/80 border border-white/15 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"/>
+        <button type="submit" class="w-full cyan-btn text-slate-950 font-mono font-bold text-xs uppercase tracking-widest py-3.5 rounded-xl cursor-pointer">
+          Request Free Classroom Kit
+        </button>
+      </form>
+    </div>
+
+    <div id="modal-download" class="hidden hud-panel rounded-3xl max-w-md w-full p-7 border border-blue-400/40 relative text-center" onclick="event.stopPropagation()">
+      <button onclick="closeModals()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg cursor-pointer">✕</button>
+      <div class="font-mono text-[10px] tracking-widest text-cyan-400 mb-1">NATIVE ANDROID BUILD</div>
+      <h3 class="font-display font-extrabold text-2xl text-white">Download VYRA OS</h3>
+      <p class="text-xs text-slate-300 mt-2 font-body">
+        Includes hardware NFC/QR tap-in, Offline-First Study Arsenal, and instant Supabase sync.
+      </p>
+      <button onclick="closeModals(); showToast('VYRA v1.0 Android APK download initialized.');" class="mt-6 w-full cyan-btn text-slate-950 font-mono font-bold text-xs uppercase tracking-widest py-3.5 rounded-xl cursor-pointer">
+        Download Android APK (v1.0)
+      </button>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hud-panel border border-cyan-400/50 text-cyan-200 font-mono text-xs px-5 py-3 rounded-full shadow-2xl opacity-0 pointer-events-none transition-all duration-300 translate-y-4">
+    ✓ Done
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- ENGINE: CANVAS BACKDROP + GSAP/FALLBACK CHOREOGRAPHY      -->
+  <!-- ========================================================= -->
+  <script>
+    const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const mapRange = (v, iMin, iMax, oMin, oMax) => oMin + (oMax - oMin) * clamp((v - iMin) / (iMax - iMin));
+
+    // Global reactive state shared between Scroll Engine and Canvas
+    const appState = {
+      scrollP: 0,      // 0..1 across cinema track
+      globalP: 0,      // 0..1 across full document
+      dangerAmt: 1,    // 1 in Act 1, drops to 0 after NFC Purge
+      shockwave: 0,    // 0..1 expanding cyan ring on canvas
+      autoPlaying: false
+    };
+
+    // =========================================================
+    // 1. FULL-SCREEN REACTIVE HTML5 CANVAS BACKDROP
+    // =========================================================
+    const canvas = document.getElementById('vyra-canvas');
+    const ctx = canvas.getContext('2d');
+    let cw = 0, ch = 0;
+
+    const particles = Array.from({ length: 70 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      z: 0.3 + Math.random() * 0.7,
+      vx: (Math.random() - 0.5) * 0.0007,
+      vy: (Math.random() - 0.5) * 0.0007,
+      size: 1 + Math.random() * 2.2
+    }));
+
+    const circuitTraces = Array.from({ length: 18 }, (_, i) => ({
+      y: (i + 1) / 19,
+      offset: Math.random() * 1000,
+      speed: 0.4 + Math.random() * 0.9,
+      dir: i % 2 === 0 ? 1 : -1
+    }));
+
+    function resizeCanvas() {
+      cw = canvas.width = window.innerWidth;
+      ch = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function drawCanvas(time) {
+      const t = time * 0.001;
+      const d = appState.dangerAmt; // 1 = Crimson Danger, 0 = Electric Cyan Focus
+
+      // Base Midnight Navy Clear
+      ctx.fillStyle = '#070A1A';
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Dynamic Radial Atmospheric Lighting
+      const rCol = Math.round(lerp(34, 255, d));
+      const gCol = Math.round(lerp(211, 30, d));
+      const bCol = Math.round(lerp(238, 66, d));
+
+      const grad = ctx.createRadialGradient(cw * 0.5, ch * 0.45, 20, cw * 0.5, ch * 0.5, Math.max(cw, ch) * 0.75);
+      grad.addColorStop(0, `rgba(${rCol}, ${gCol}, ${bCol}, ${0.14 + d * 0.06})`);
+      grad.addColorStop(0.55, 'rgba(18, 22, 54, 0.25)');
+      grad.addColorStop(1, 'rgba(7, 10, 26, 0.95)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Perspective Cyber-Grid (Bottom Horizon)
+      ctx.save();
+      ctx.strokeStyle = `rgba(${rCol}, ${gCol}, ${bCol}, 0.12)`;
+      ctx.lineWidth = 1;
+      const horizon = ch * 0.58;
+      const gridScroll = (appState.globalP * 240 + t * 22) % 48;
+      for (let y = horizon; y < ch; y += 26) {
+        ctx.beginPath();
+        ctx.moveTo(0, y + (gridScroll * 0.35));
+        ctx.lineTo(cw, y + (gridScroll * 0.35));
+        ctx.stroke();
+      }
+      for (let i = -8; i <= 8; i++) {
+        ctx.beginPath();
+        ctx.moveTo(cw * 0.5 + i * 60, horizon);
+        ctx.lineTo(cw * 0.5 + i * 260, ch);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // PCB Circuit Board Traces + Traveling Energy Pulses
+      ctx.save();
+      circuitTraces.forEach((tr) => {
+        const y = tr.y * ch;
+        ctx.strokeStyle = `rgba(${rCol}, ${gCol}, ${bCol}, 0.08)`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(cw * 0.3, y);
+        ctx.lineTo(cw * 0.35, y + 18 * tr.dir);
+        ctx.lineTo(cw * 0.7, y + 18 * tr.dir);
+        ctx.lineTo(cw * 0.75, y);
+        ctx.lineTo(cw, y);
+        ctx.stroke();
+
+        // Energy Pulse Dot
+        const px = ((t * 140 * tr.speed + tr.offset) % (cw + 120)) - 60;
+        ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, 0.85)`;
+        ctx.shadowColor = `rgb(${rCol}, ${gCol}, ${bCol})`;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(px, y + (px > cw * 0.35 && px < cw * 0.7 ? 18 * tr.dir : 0), 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+
+      // Danger Interference Jagged Waveform (Act 1)
+      if (d > 0.05) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 30, 66, ${d * 0.45})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let x = 0; x < cw; x += 18) {
+          const jitter = Math.sin(x * 0.04 + t * 14) * 18 * d + (Math.random() - 0.5) * 12 * d;
+          const y = ch * 0.5 + jitter;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Depth-Parallax Particles
+      particles.forEach((pt) => {
+        pt.x = (pt.x + pt.vx * (1 + d * 2.5) + 1) % 1;
+        pt.y = (pt.y + pt.vy * (1 + d * 2.5) + 1) % 1;
+        const px = pt.x * cw;
+        const py = (pt.y * ch - appState.globalP * 180 * pt.z + ch) % ch;
+        ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${0.25 + pt.z * 0.45})`;
+        ctx.beginPath();
+        ctx.arc(px, py, pt.size * pt.z, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Cyan Expanding Shockwave Ring on Canvas (Act 2 Purge)
+      if (appState.shockwave > 0.01 && appState.shockwave < 0.99) {
+        const radius = appState.shockwave * Math.max(cw, ch) * 0.9;
+        const alpha = Math.sin(appState.shockwave * Math.PI);
+        ctx.save();
+        ctx.strokeStyle = `rgba(34, 211, 238, ${alpha * 0.9})`;
+        ctx.lineWidth = 6 * (1 - appState.shockwave) + 1;
+        ctx.shadowColor = '#22D3EE';
+        ctx.shadowBlur = 28;
+        ctx.beginPath();
+        ctx.arc(cw * 0.5, ch * 0.5, radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(drawCanvas);
+    }
+
+    // =========================================================
+    // 2. POPULATE ACT 4 TEACHER COCKPIT STUDENT NODES
+    // =========================================================
+    const cockpitStudents = [
+      { name: 'Liam Carter', hand: false },
+      { name: 'Maya Chen', hand: false },
+      { name: 'Noah Brooks', hand: true },
+      { name: 'Sofia Patel', hand: false },
+      { name: 'Ethan Reed', hand: false },
+      { name: 'Zara Ali', hand: false },
+      { name: 'Lucas Kim', hand: true },
+      { name: 'Aria Gomez', hand: false },
+      { name: 'Omar Hassan', hand: false },
+      { name: 'Chloe Vance', hand: false },
+      { name: 'Kai Morgan', hand: false },
+      { name: 'Elena Ross', hand: false }
+    ];
+
+    const ckGrid = document.getElementById('ck-students');
+    cockpitStudents.forEach((st, idx) => {
+      const el = document.createElement('div');
+      el.id = `ck-node-${idx}`;
+      el.className = 'student-node bg-slate-900/70 border border-white/10 rounded-xl p-2.5';
+      el.innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-200 truncate">${st.name}</span>
+          <span id="ck-dot-${idx}" class="w-2 h-2 rounded-full bg-slate-600"></span>
+        </div>
+        <div id="ck-st-${idx}" class="font-mono text-[9px] text-slate-500 mt-1">WAITING...</div>
+      `;
+      ckGrid.appendChild(el);
+    });
+
+    // =========================================================
+    // 3. MASTER SCROLL CHOREOGRAPHY (GSAP ScrollTrigger + Fallback)
+    // =========================================================
+    const track = document.getElementById('cinema-track');
+    const act1Copy = document.getElementById('act1-copy');
+    const act2Copy = document.getElementById('act2-copy');
+    const act2Headline = document.getElementById('act2-headline');
+    const hero3d = document.getElementById('hero-3d-wrapper');
+    const phoneRig = document.getElementById('phone-rig');
+    const hwChassis = document.getElementById('hw-chassis');
+    const hwPcb = document.getElementById('hw-pcb');
+    const hwCore = document.getElementById('hw-distraction-core');
+    const hwOled = document.getElementById('hw-oled');
+    const hwGlass = document.getElementById('hw-glass');
+    const screenOverload = document.getElementById('screen-overload');
+    const screenFocus = document.getElementById('screen-focus');
+    const nfcCard = document.getElementById('hero-nfc-card');
+    const nfcShockwave = document.getElementById('nfc-shockwave');
+    const dangerRing1 = document.getElementById('danger-ring-1');
+    const dangerRing2 = document.getElementById('danger-ring-2');
+    const scrollCue = document.getElementById('scroll-cue');
+
+    const shards = [
+      { el: document.getElementById('shard-1'), bx: 240, by: -180 },
+      { el: document.getElementById('shard-2'), bx: -260, by: -120 },
+      { el: document.getElementById('shard-3'), bx: 280, by: 160 },
+      { el: document.getElementById('shard-4'), bx: -240, by: 190 },
+      { el: document.getElementById('shard-5'), bx: 310, by: 20 },
+      { el: document.getElementById('shard-6'), bx: -180, by: -220 }
+    ];
+
+    const act3Arsenal = document.getElementById('act3-arsenal');
+    const arsenalTrack = document.getElementById('arsenal-track');
+    const act4Wrap = document.getElementById('act4-cockpit-wrap');
+    const cockpitBoard = document.getElementById('cockpit-board');
+    const ckAtt = document.getElementById('ck-att');
+    const ckFocus = document.getElementById('ck-focus');
+    const ckFocusBar = document.getElementById('ck-focus-bar');
+    const ckWave = document.getElementById('ck-wave-path');
+
+    const hudActLabel = document.getElementById('hud-act-label');
+    const hudPctLabel = document.getElementById('hud-pct-label');
+    const railDots = [1, 2, 3, 4, 5].map(n => document.getElementById(`rail-dot-${n}`));
+
+    let smoothP = 0;
+
+    function updateChoreography(p) {
+      const isDesktop = window.innerWidth >= 1024;
+      const isMobile = window.innerWidth < 640;
+
+      appState.scrollP = p;
+      const docMax = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      appState.globalP = clamp(window.scrollY / docMax, 0, 1);
+
+      // Update HUD Rail
+      const pct = Math.round(appState.globalP * 100);
+      hudPctLabel.textContent = `${String(pct).padStart(2, '0')}%`;
+      let actIdx = 0;
+      if (appState.globalP >= 0.91) {
+        actIdx = 4;
+        hudActLabel.textContent = 'ACT 05 // TRY THE TAP';
+        hudActLabel.className = 'font-mono text-[10px] font-bold tracking-widest text-cyan-300';
+      } else if (p >= 0.75) {
+        actIdx = 3;
+        hudActLabel.textContent = 'ACT 04 // LIVE COCKPIT';
+        hudActLabel.className = 'font-mono text-[10px] font-bold tracking-widest text-cyan-300';
+      } else if (p >= 0.50) {
+        actIdx = 2;
+        hudActLabel.textContent = 'ACT 03 // ARSENAL';
+        hudActLabel.className = 'font-mono text-[10px] font-bold tracking-widest text-cyan-300';
+      } else if (p >= 0.22) {
+        actIdx = 1;
+        hudActLabel.textContent = 'ACT 02 // NFC PURGE';
+        hudActLabel.className = 'font-mono text-[10px] font-bold tracking-widest text-cyan-300';
+      } else {
+        actIdx = 0;
+        hudActLabel.textContent = 'ACT 01 // THE HIJACK';
+        hudActLabel.className = 'font-mono text-[10px] font-bold tracking-widest text-rose-400';
+      }
+      railDots.forEach((dot, i) => {
+        dot.className = 'hud-rail-dot';
+        if (i === actIdx) dot.classList.add(actIdx === 0 ? 'active-red' : 'active-cyan');
+      });
+
+      // Danger vs Cyan Canvas State
+      appState.dangerAmt = 1 - mapRange(p, 0.30, 0.42, 0, 1);
+      appState.shockwave = mapRange(p, 0.29, 0.43, 0, 1);
+
+      // Scroll Cue Fade
+      scrollCue.style.opacity = clamp(1 - p * 12, 0, 1);
+
+      // =======================================================
+      // ACT 1 (0% -> 22%): THE HIJACK
+      // =======================================================
+      const act1Out = mapRange(p, 0.16, 0.24, 0, 1);
+      act1Copy.style.opacity = 1 - act1Out;
+      act1Copy.style.transform = `translate3d(${-act1Out * 90}px, ${isMobile ? 0 : '-50%'}, 0)`;
+
+      // Danger Rings pulse & vanish on purge
+      const ringAlpha = 1 - mapRange(p, 0.30, 0.37, 0, 1);
+      const ringScale = 1 + Math.sin(p * 40) * 0.04 + mapRange(p, 0.30, 0.37, 0, 0.5);
+      dangerRing1.style.opacity = ringAlpha;
+      dangerRing1.style.transform = `scale(${ringScale}) rotate(${p * 180}deg)`;
+      dangerRing2.style.opacity = ringAlpha * 0.8;
+      dangerRing2.style.transform = `scale(${ringScale * 1.05}) rotate(${-p * 140}deg)`;
+
+      // Alert Shards Orbit in Act 1, then Blast Off-Screen in Act 2
+      const shardBlast = mapRange(p, 0.32, 0.44, 0, 1);
+      shards.forEach((s, idx) => {
+        const orbit = Math.sin(p * 24 + idx) * 14 * (1 - shardBlast);
+        const tx = s.bx * shardBlast + orbit;
+        const ty = s.by * shardBlast + Math.cos(p * 20 + idx) * 10 * (1 - shardBlast);
+        const rot = shardBlast * (idx % 2 === 0 ? 45 : -45);
+        s.el.style.transform = `translate3d(${tx}px, ${ty}px, 0) rotate(${rot}deg) scale(${1 - shardBlast * 0.5})`;
+        s.el.style.opacity = clamp(1 - shardBlast * 1.25, 0, 1);
+        s.el.style.filter = `blur(${shardBlast * 8}px)`;
+      });
+
+      // =======================================================
+      // ACT 2 (22% -> 50%): THE NFC PURGE & 3D EXPLODED STACK
+      // =======================================================
+      const act2In = mapRange(p, 0.21, 0.26, 0, 1);
+      const act2Out = mapRange(p, 0.47, 0.52, 0, 1);
+      act2Copy.style.opacity = act2In * (1 - act2Out);
+      act2Copy.style.transform = `translateY(${(1 - act2In) * 20 - act2Out * 25}px)`;
+
+      if (p < 0.34) {
+        act2Headline.innerHTML = 'NFC KEY <span class="text-cyan-400 text-glow-cyan">INCOMING</span>';
+      } else if (p < 0.44) {
+        act2Headline.innerHTML = 'EJECTING <span class="text-rose-500 text-glow-red">DISTRACTION CORE</span>';
+      } else {
+        act2Headline.innerHTML = 'SYSTEM <span class="text-cyan-400 text-glow-cyan">REASSEMBLED & LOCKED</span>';
+      }
+
+      // NFC Card Sweep (22% -> 36%)
+      const cardSweep = mapRange(p, 0.22, 0.34, 0, 1);
+      const cardExit = mapRange(p, 0.34, 0.43, 0, 1);
+      const cardOp = mapRange(p, 0.22, 0.25, 0, 1) * (1 - mapRange(p, 0.38, 0.43, 0, 1));
+      const cX = lerp(340, 0, cardSweep) - cardExit * 280;
+      const cY = lerp(-220, -20, cardSweep) - cardExit * 140;
+      const cRotZ = lerp(-28, 6, cardSweep) + cardExit * 18;
+      nfcCard.style.opacity = cardOp;
+      nfcCard.style.transform = `translate3d(${cX}px, ${cY}px, 120px) rotate(${cRotZ}deg)`;
+
+      // Cyan Shockwave Ring on Phone
+      const sw = mapRange(p, 0.30, 0.41, 0, 1);
+      nfcShockwave.style.opacity = sw > 0 && sw < 1 ? Math.sin(sw * Math.PI) : 0;
+      nfcShockwave.style.transform = `scale(${0.5 + sw * 3.4})`;
+
+      // 3D Exploded Disassembly Factor (expands 31%->39%, snaps back 43%->49%)
+      const explodeOut = mapRange(p, 0.31, 0.38, 0, 1);
+      const snapBack = mapRange(p, 0.43, 0.49, 0, 1);
+      const explodeAmt = explodeOut * (1 - snapBack);
+
+      hwChassis.style.transform = `translateZ(${-95 * explodeAmt}px)`;
+      hwPcb.style.transform = `translateZ(${-45 * explodeAmt}px)`;
+      hwOled.style.transform = `translateZ(${55 * explodeAmt}px)`;
+      hwGlass.style.transform = `translateZ(${105 * explodeAmt}px)`;
+
+      // DISTRACTION CORE VIOLENT EJECTION TO LEFT (36% -> 46%)
+      const eject = mapRange(p, 0.36, 0.46, 0, 1);
+      const coreX = -eject * (isMobile ? 280 : 540);
+      const coreY = -eject * 90 + Math.sin(eject * 12) * 14;
+      const coreRot = eject * -240;
+      hwCore.style.transform = `translate3d(${coreX}px, ${coreY}px, ${10 * explodeAmt}px) rotate(${coreRot}deg) scale(${1 - eject * 0.45})`;
+      hwCore.style.opacity = clamp((explodeOut * 1.4) * (1 - eject * 1.15), 0, 1);
+
+      // Screen Crossfade: Overload -> Focus Mode (36% -> 44%)
+      const focusT = mapRange(p, 0.36, 0.44, 0, 1);
+      screenOverload.style.opacity = 1 - focusT;
+      screenFocus.style.opacity = focusT;
+
+      // =======================================================
+      // PHONE RIG MASTER 3D POSITION & ROTATION ACROSS ACTS 1-4
+      // =======================================================
+      let rigX = isDesktop ? 220 : 0;
+      let rigY = isMobile ? 55 : 0;
+      let rigScale = isMobile ? 0.82 : 1;
+      let rotY = -22 + mapRange(p, 0, 0.22, 0, 38);
+      let rotX = 12 - mapRange(p, 0, 0.22, 0, 4);
+
+      // Act 1 -> Act 2: Center phone & tilt isometric 3/4 for disassembly
+      const toCenter = mapRange(p, 0.18, 0.28, 0, 1);
+      rigX = lerp(rigX, 0, toCenter);
+      rigY = lerp(rigY, isMobile ? 25 : 15, toCenter);
+      if (p >= 0.22 && p < 0.50) {
+        rotY = lerp(16, -40, explodeOut) * (1 - snapBack);
+        rotX = lerp(8, 20, explodeOut) * (1 - snapBack);
+      }
+
+      // Act 3 (50% -> 75%): Phone glides smoothly to far left
+      const toLeft = mapRange(p, 0.50, 0.58, 0, 1);
+      const toCockpit = mapRange(p, 0.74, 0.80, 0, 1);
+      if (p >= 0.50) {
+        const leftTargetX = isDesktop ? -window.innerWidth * 0.31 : (isMobile ? -window.innerWidth * 0.9 : -240);
+        rigX = lerp(0, leftTargetX, toLeft);
+        rotY = lerp(0, 20, toLeft);
+        rotX = lerp(0, 4, toLeft);
+        rigScale = lerp(isMobile ? 0.82 : 1, isDesktop ? 0.9 : 0.65, toLeft);
+      }
+
+      // Act 4 (75% -> 92%): Phone shrinks & docks away as Cockpit swings in
+      if (p >= 0.74) {
+        rigScale = lerp(isDesktop ? 0.9 : 0.65, 0.2, toCockpit);
+        hero3d.style.opacity = 1 - toCockpit;
+      } else {
+        hero3d.style.opacity = 1;
+      }
+
+      phoneRig.style.transform = `translate3d(${rigX}px, ${rigY}px, 0) rotateY(${rotY}deg) rotateX(${rotX}deg) scale(${rigScale})`;
+
+      // =======================================================
+      // ACT 3 (50% -> 75%): HORIZONTAL STUDENT ARSENAL SWEEP
+      // =======================================================
+      const a3In = mapRange(p, 0.52, 0.58, 0, 1);
+      const a3Out = mapRange(p, 0.72, 0.77, 0, 1);
+      act3Arsenal.style.opacity = a3In * (1 - a3Out);
+      const sweepX = lerp(180, -480, mapRange(p, 0.54, 0.73, 0, 1));
+      arsenalTrack.style.transform = `translate3d(${sweepX}px, 0, 0)`;
+
+      // =======================================================
+      // ACT 4 (75% -> 92%): 3D TEACHER LIVE COCKPIT
+      // =======================================================
+      const a4In = mapRange(p, 0.75, 0.82, 0, 1);
+      act4Wrap.style.opacity = a4In;
+      const ckRotY = lerp(-26, 0, a4In);
+      const ckRotX = lerp(14, 0, a4In);
+      const ckX = lerp(140, 0, a4In);
+      cockpitBoard.style.transform = `translate3d(${ckX}px, 0, 0) rotateY(${ckRotY}deg) rotateX(${ckRotX}deg) scale(${lerp(0.88, 1, a4In)})`;
+
+      // Live Data Ticking Up
+      const dataT = mapRange(p, 0.78, 0.96, 0, 1);
+      ckAtt.textContent = Math.round(dataT * 38);
+      const fScore = Math.round(dataT * 98);
+      ckFocus.textContent = fScore;
+      ckFocusBar.style.width = `${fScore}%`;
+      ckWave.setAttribute('stroke-dashoffset', (320 - 320 * dataT).toFixed(1));
+
+      cockpitStudents.forEach((st, idx) => {
+        const th = 0.78 + (idx / cockpitStudents.length) * 0.16;
+        const node = document.getElementById(`ck-node-${idx}`);
+        const dot = document.getElementById(`ck-dot-${idx}`);
+        const stEl = document.getElementById(`ck-st-${idx}`);
+        if (p >= th + 0.04 && st.hand) {
+          node.className = 'student-node hand-up border rounded-xl p-2.5';
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+          stEl.textContent = '✋ HAND RAISED';
+          stEl.className = 'font-mono text-[9px] text-amber-300 font-bold mt-1';
+        } else if (p >= th) {
+          node.className = 'student-node focused border rounded-xl p-2.5';
+          dot.className = 'w-2 h-2 rounded-full bg-cyan-400';
+          stEl.textContent = 'NFC TAPPED • FOCUSED';
+          stEl.className = 'font-mono text-[9px] text-cyan-300 font-bold mt-1';
+        } else {
+          node.className = 'student-node bg-slate-900/70 border border-white/10 rounded-xl p-2.5';
+          dot.className = 'w-2 h-2 rounded-full bg-slate-600';
+          stEl.textContent = 'WAITING...';
+          stEl.className = 'font-mono text-[9px] text-slate-500 mt-1';
+        }
+      });
+    }
+
+    // Smooth 60fps Scroll Scrubbing Loop (works seamlessly with or without GSAP)
+    function getTrackProgress() {
+      const rect = track.getBoundingClientRect();
+      const scrollable = track.offsetHeight - window.innerHeight;
+      if (scrollable <= 0) return 0;
+      return clamp(-rect.top / scrollable, 0, 1);
+    }
+
+    function mainLoop() {
+      const targetP = getTrackProgress();
+      smoothP = lerp(smoothP, targetP, 0.14);
+      updateChoreography(smoothP);
+      requestAnimationFrame(mainLoop);
+    }
+
+    // =========================================================
+    // 4. AUTO-PLAY CINEMA & NAVIGATION JUMP
+    // =========================================================
+    let autoPlayRaf = null;
+    function stopAutoPlay() {
+      if (!appState.autoPlaying) return;
+      appState.autoPlaying = false;
+      if (autoPlayRaf) cancelAnimationFrame(autoPlayRaf);
+      document.getElementById('autoplay-icon').textContent = '▶';
+      document.getElementById('autoplay-label').textContent = 'AUTO-PLAY CINEMA';
+    }
+
+    function toggleAutoPlay() {
+      if (appState.autoPlaying) {
+        stopAutoPlay();
+        return;
+      }
+      appState.autoPlaying = true;
+      document.getElementById('autoplay-icon').textContent = '❚❚';
+      document.getElementById('autoplay-label').textContent = 'PAUSE CINEMA';
+
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      if (window.scrollY >= maxScroll - 20) window.scrollTo(0, 0);
+
+      function step() {
+        if (!appState.autoPlaying) return;
+        window.scrollBy(0, 4.2);
+        if (window.scrollY >= maxScroll - 2) {
+          stopAutoPlay();
+          return;
+        }
+        autoPlayRaf = requestAnimationFrame(step);
+      }
+      autoPlayRaf = requestAnimationFrame(step);
+    }
+
+    // Immediately pause Auto-Play if user interacts manually
+    ['wheel', 'touchstart', 'keydown'].forEach(evt => {
+      window.addEventListener(evt, stopAutoPlay, { passive: true });
+    });
+
+    function jumpToProgress(targetP, e) {
+      if (e) e.preventDefault();
+      stopAutoPlay();
+      const scrollable = track.offsetHeight - window.innerHeight;
+      window.scrollTo({ top: track.offsetTop + scrollable * targetP, behavior: 'smooth' });
+    }
+
+    // =========================================================
+    // 5. ACT 5 INTERACTIVE NFC PURGE SANDBOX
+    // =========================================================
+    let sbPurged = false;
+    const sbDrop = document.getElementById('sb-dropzone');
+    sbDrop.addEventListener('dragover', (e) => e.preventDefault());
+    sbDrop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      runSandboxPurge();
+    });
+
+    function runSandboxPurge() {
+      const rig = document.getElementById('sb-phone-rig');
+      const back = document.getElementById('sb-layer-back');
+      const core = document.getElementById('sb-layer-core');
+      const oled = document.getElementById('sb-layer-oled');
+      const status = document.getElementById('sb-status');
+      const pill = document.getElementById('sb-pill');
+      const main = document.getElementById('sb-screen-main');
+      const foot = document.getElementById('sb-foot');
+
+      // Step 1: Isometric Explode
+      rig.style.transform = 'rotateY(-36deg) rotateX(16deg) scale(1.04)';
+      back.style.transform = 'translateZ(-65px)';
+      oled.style.transform = 'translateZ(65px)';
+      status.textContent = 'STATUS: DISASSEMBLING & EJECTING DISTRACTION CORE...';
+      status.className = 'font-mono text-xs text-amber-400';
+
+      // Step 2: Eject Core sideways
+      setTimeout(() => {
+        core.style.transform = 'translate3d(-240px, -60px, 0) rotate(-180deg) scale(0.4)';
+        core.style.opacity = '0';
+      }, 320);
+
+      // Step 3: Reassemble & Lock Focus Mode
+      setTimeout(() => {
+        back.style.transform = 'translateZ(0px)';
+        oled.style.transform = 'translateZ(0px)';
+        rig.style.transform = 'rotateY(0deg) rotateX(0deg) scale(1)';
+        oled.className = 'absolute inset-2 rounded-[26px] bg-gradient-to-b from-[#07152E] to-[#040814] border border-cyan-400/60 p-4 flex flex-col items-center justify-between text-center transition-all duration-700';
+        pill.className = 'font-mono text-[9px] px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 font-bold';
+        pill.textContent = 'FOCUS LOCKED';
+        main.innerHTML = '<div class="font-mono text-3xl font-bold text-white text-glow-cyan">45:00</div><div class="font-mono text-[9px] text-emerald-300 mt-1">NFC VERIFIED ✓</div>';
+        foot.textContent = 'DISTRACTION CORE PURGED';
+        status.textContent = 'STATUS: VYRA FOCUS MODE ACTIVE — ZERO NOISE';
+        status.className = 'font-mono text-xs text-cyan-300';
+        sbPurged = true;
+      }, 900);
+    }
+
+    function resetSandbox() {
+      const rig = document.getElementById('sb-phone-rig');
+      const core = document.getElementById('sb-layer-core');
+      const oled = document.getElementById('sb-layer-oled');
+      const status = document.getElementById('sb-status');
+      const pill = document.getElementById('sb-pill');
+      const main = document.getElementById('sb-screen-main');
+      const foot = document.getElementById('sb-foot');
+
+      rig.style.transform = 'rotateY(-18deg) rotateX(8deg)';
+      core.style.transform = 'translate3d(0, 0, 0) rotate(0deg) scale(1)';
+      core.style.opacity = '1';
+      oled.className = 'absolute inset-2 rounded-[26px] bg-[#1E040C] border border-rose-500/50 p-4 flex flex-col items-center justify-between text-center transition-all duration-700';
+      pill.className = 'font-mono text-[9px] px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 font-bold';
+      pill.textContent = 'OVERLOAD';
+      main.innerHTML = '<div class="font-display text-2xl font-extrabold text-rose-400">99+</div><div class="font-mono text-[9px] text-rose-200 mt-1">NOISE DETECTED</div>';
+      foot.textContent = 'DROP NFC CARD HERE';
+      status.textContent = 'STATUS: DISTRACTION OVERLOAD DETECTED';
+      status.className = 'font-mono text-xs text-rose-400';
+      sbPurged = false;
+    }
+
+    // =========================================================
+    // 6. MODALS & TOAST
+    // =========================================================
+    function openModal(id) {
+      document.getElementById('modal-deploy').classList.add('hidden');
+      document.getElementById('modal-download').classList.add('hidden');
+      document.getElementById(`modal-${id}`).classList.remove('hidden');
+      const bd = document.getElementById('modal-backdrop');
+      bd.classList.remove('hidden');
+      bd.classList.add('flex');
+    }
+
+    function closeModals() {
+      const bd = document.getElementById('modal-backdrop');
+      bd.classList.add('hidden');
+      bd.classList.remove('flex');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = `✓ ${msg}`;
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-4');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 3200);
+    }
+
+    function handleModalSubmit(e, msg) {
+      e.preventDefault();
+      e.target.reset();
+      closeModals();
+      showToast(msg);
+    }
+
+    // Boot everything on window load
+    window.onload = function () {
+      if (window.gsap && window.ScrollTrigger) {
+        gsap.registerPlugin(ScrollTrigger);
+      }
+      requestAnimationFrame(drawCanvas);
+      requestAnimationFrame(mainLoop);
+    };
+  </script>
+</body>
+</html>
